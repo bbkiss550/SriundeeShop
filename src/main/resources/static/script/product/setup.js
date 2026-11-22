@@ -86,6 +86,7 @@ const ProductSetup = (() => {
 
     function clearErrors() {
         byId('productSetupError').hidden = true;
+        clearErrorToast();
         byId('productSetupForm').querySelectorAll('.setup-field-error').forEach(node => node.remove());
         byId('productSetupForm').querySelectorAll('[aria-invalid]').forEach(node => {
             node.removeAttribute('aria-invalid');
@@ -94,7 +95,12 @@ const ProductSetup = (() => {
     }
 
     function fieldError(field, message) {
-        const target = field === 'product.artist' ? byId('setupArtistChoice') : [...byId('productSetupForm').querySelectorAll('[data-field]')].find(node => node.dataset.field === field);
+        let target = field === 'product.artist' ? byId('setupArtistChoice') : [...byId('productSetupForm').querySelectorAll('[data-field]')].find(node => node.dataset.field === field);
+        const websiteField = field.match(/^versions\.(\d+)\.groups\.(\d+)\.websites$/);
+        if (!target && websiteField) {
+            const offer = variants[Number(websiteField[1])]?.groups[Number(websiteField[2])];
+            target = offer && byId('setupVersions').querySelector(`.pricing-group[data-group-key="${offer.key}"] [data-setup-action="manage-sites"]`);
+        }
         if (!target) return;
         target.setAttribute('aria-invalid', 'true');
         const note = document.createElement('p');
@@ -102,7 +108,8 @@ const ProductSetup = (() => {
         note.id = `setup-error-${++sequence}`;
         note.textContent = message;
         target.setAttribute('aria-describedby', note.id);
-        target.after(note);
+        if (target.id === 'setupArtistChoice') byId('setupArtistPicker').after(note);
+        else target.after(note);
     }
 
     function clearFieldError(target) {
@@ -110,14 +117,24 @@ const ProductSetup = (() => {
         byId(target.getAttribute('aria-describedby'))?.remove();
         target.removeAttribute('aria-invalid');
         target.removeAttribute('aria-describedby');
-        if (!byId('productSetupForm').querySelector('[aria-invalid="true"]')) byId('productSetupError').hidden = true;
+        if (!byId('productSetupForm').querySelector('[aria-invalid="true"]')) {
+            byId('productSetupError').hidden = true;
+            clearErrorToast();
+        }
+    }
+
+    function clearErrorToast() {
+        const toast = byId('pricingToast');
+        if (toast?.classList.contains('pricing-toast-error')) {
+            toast.textContent = '';
+            toast.classList.remove('pricing-toast-error');
+        }
     }
 
     function showError(message) {
-        pricingToast(message, true);
-        const invalidPanel = byId('productSetupForm').querySelector('[aria-invalid="true"]')?.closest('[role="tabpanel"]');
-        if (invalidPanel) window.ProductSetupSteps?.show(Number(invalidPanel.id.slice(-1)));
         const firstInvalid = byId('setupVersions').querySelector('[aria-invalid="true"]');
+        const optionalFields = byId('setupExtraOptions');
+        if (optionalFields?.querySelector('[aria-invalid="true"]')) optionalFields.open = true;
         [firstInvalid].filter(Boolean).forEach(node => {
             for (let parent = node.parentElement; parent && parent !== byId('setupVersions'); parent = parent.parentElement) {
                 parent.hidden = false;
@@ -133,6 +150,8 @@ const ProductSetup = (() => {
 
     function setBusy() {
         byId('productSetupFields').disabled = loading || saving || importing || addingWebsite || addingArtist || addingType;
+        byId('setupAiFields').disabled = loading || saving || importing || addingWebsite || addingArtist || addingType;
+        byId('setupAiOpen').disabled = loading || saving || importing || addingWebsite || addingArtist || addingType;
         byId('setupSaveButton').disabled = loading || saving || importing || addingWebsite || addingArtist || addingType;
         byId('setupSaveButton').textContent = saving ? 'กำลังบันทึก…' : 'บันทึกสินค้าทั้งหมด';
         byId('productSetupLoading').hidden = !loading;
@@ -244,6 +263,58 @@ const ProductSetup = (() => {
         filterPicker(byId('setupArtistSearch'));
     }
 
+    function positionArtistDropdown() {
+        const panel = byId('setupArtistDropdown');
+        if (!panel?.hasAttribute('data-floating-open')) return;
+        const anchor = byId('setupArtistChoice').getBoundingClientRect();
+        const viewport = window.visualViewport;
+        const top = viewport?.offsetTop || 0;
+        const left = viewport?.offsetLeft || 0;
+        const height = viewport?.height || window.innerHeight;
+        const width = viewport?.width || window.innerWidth;
+        const gap = 6, margin = 12;
+        const below = Math.max(0, top + height - anchor.bottom - margin - gap);
+        const above = Math.max(0, anchor.top - top - margin - gap);
+        const openAbove = below < 320 && above > below;
+        const available = Math.min(height - margin * 2, openAbove ? above : below);
+        const panelWidth = Math.min(anchor.width, width - margin * 2);
+        panel.style.width = `${panelWidth}px`;
+        panel.style.maxHeight = `${Math.min(340, available)}px`;
+        panel.style.left = `${Math.max(left + margin, Math.min(anchor.left, left + width - panelWidth - margin))}px`;
+        const actualHeight = panel.getBoundingClientRect().height;
+        const desiredTop = openAbove ? anchor.top - actualHeight - gap : anchor.bottom + gap;
+        panel.style.top = `${Math.max(top + margin, Math.min(desiredTop, top + height - actualHeight - margin))}px`;
+    }
+
+    function syncArtistDropdown() {
+        const panel = byId('setupArtistDropdown');
+        if (!panel) return;
+        if (!byId('setupArtistPicker').open) {
+            if (panel.hidePopover) panel.hidePopover();
+            panel.removeAttribute('data-floating-open');
+            return;
+        }
+        panel.setAttribute('data-floating-open', '');
+        // The top layer escapes the modal's scroll clipping; fixed positioning is the fallback.
+        if (panel.showPopover) panel.showPopover();
+        positionArtistDropdown();
+    }
+
+    function positionPricingMenu(menu) {
+        const trigger = byId('setupVersions').querySelector(`[popovertarget="${menu.id}"]`);
+        if (!trigger) return;
+        const anchor = trigger.getBoundingClientRect();
+        const width = menu.getBoundingClientRect().width || 200;
+        const height = menu.getBoundingClientRect().height || menu.querySelectorAll('button').length * 44 + 10;
+        const viewport = window.visualViewport;
+        const top = viewport?.offsetTop || 0, left = viewport?.offsetLeft || 0;
+        const viewportHeight = viewport?.height || window.innerHeight;
+        const viewportWidth = viewport?.width || window.innerWidth;
+        menu.style.left = `${Math.max(left + 12, Math.min(anchor.right - width, left + viewportWidth - width - 12))}px`;
+        const desiredTop = anchor.bottom + height + 6 > top + viewportHeight - 12 ? anchor.top - height - 6 : anchor.bottom + 6;
+        menu.style.top = `${Math.max(top + 12, Math.min(desiredTop, top + viewportHeight - height - 12))}px`;
+    }
+
     function filterPicker(input) {
         const panel = input.closest('.setup-dropdown-panel');
         const query = input.value.normalize('NFKC').toLocaleLowerCase().trim();
@@ -253,6 +324,7 @@ const ProductSetup = (() => {
             if (!option.hidden) visible++;
         });
         panel.querySelector('.setup-search-empty').hidden = visible > 0;
+        if (panel.id === 'setupArtistDropdown') positionArtistDropdown();
     }
 
     function updateSummary() {
@@ -263,6 +335,7 @@ const ProductSetup = (() => {
         const rowCount = variants.reduce((sum, item) => sum + item.groups.length, 0);
         byId('setupSaveSummary').textContent = `${variants.length} เวอร์ชัน · ${rowCount} แถว · ${count} รายการขาย`;
         byId('setupReviewCount').textContent = `(${count} รายการ)`;
+        byId('modalManageData').dispatchEvent(new Event('setup:updated'));
     }
 
     function context(target) {
@@ -346,6 +419,7 @@ const ProductSetup = (() => {
     async function action(event) {
         const button = event.target.closest('[data-setup-action]');
         if (!button || loading || saving || importing || addingWebsite || addingArtist || addingType) return;
+        button.closest('.pricing-more-menu')?.hidePopover();
         const { currentVersion, currentGroup } = context(button);
         const type = button.dataset.setupAction;
         if (type === 'open-first' || type === 'collapse-all') {
@@ -483,6 +557,7 @@ const ProductSetup = (() => {
         const token = ++requestToken;
         clearErrors();
         byId('productSetupForm').reset();
+        if (byId('setupExtraOptions')) byId('setupExtraOptions').open = true;
         websiteAliases.clear();
         websitePanel = null; pricingQuery = ''; searchFoldStates.clear();
         byId('setupWebsiteNotice').hidden = true;
@@ -504,7 +579,6 @@ const ProductSetup = (() => {
         setBusy();
         const modal = bootstrap.Modal.getInstance(byId('modalManageData')) || new bootstrap.Modal(byId('modalManageData'));
         modal.show();
-        window.ProductSetupSteps?.show(id ? 1 : 0);
         try {
             if (id) {
                 const data = await json(`/product/setup/${id}`);
@@ -608,15 +682,43 @@ const ProductSetup = (() => {
             }
         });
         modal.addEventListener('toggle', event => {
-            if (!event.target.matches('.setup-search-dropdown') || !event.target.open) return;
+            if (event.target.matches('.pricing-more-menu')) {
+                if (event.newState === 'open') {
+                    positionPricingMenu(event.target);
+                    event.target.querySelector('button')?.focus({ preventScroll: true });
+                }
+                return;
+            }
+            if (!event.target.matches('.setup-search-dropdown')) return;
+            if (event.target.id === 'setupArtistPicker') syncArtistDropdown();
+            if (!event.target.open) return;
             modal.querySelectorAll('.setup-search-dropdown[open]').forEach(other => { if (other !== event.target) other.open = false; });
             const input = event.target.querySelector('[data-picker-search]');
             filterPicker(input); input.focus();
         }, true);
+        modal.addEventListener('beforetoggle', event => {
+            if (event.target.matches('.pricing-more-menu') && event.newState === 'open') positionPricingMenu(event.target);
+        }, true);
+        const repositionMenus = () => modal.querySelectorAll('.pricing-more-menu:popover-open').forEach(positionPricingMenu);
+        modal.querySelector('.modal-body').addEventListener('scroll', repositionMenus, { passive: true });
+        window.addEventListener('resize', repositionMenus);
+        window.visualViewport?.addEventListener('resize', repositionMenus);
+        modal.querySelector('.modal-body').addEventListener('scroll', positionArtistDropdown, { passive: true });
+        window.addEventListener('resize', positionArtistDropdown);
+        window.visualViewport?.addEventListener('resize', positionArtistDropdown);
+        window.visualViewport?.addEventListener('scroll', positionArtistDropdown);
+        modal.addEventListener('setup:reset', () => { byId('setupArtistPicker').open = false; syncArtistDropdown(); });
+        modal.addEventListener('hidden.bs.modal', () => { byId('setupArtistPicker').open = false; syncArtistDropdown(); });
         document.addEventListener('click', event => {
             modal.querySelectorAll('.setup-search-dropdown[open]').forEach(picker => { if (!picker.contains(event.target)) picker.open = false; });
         });
         modal.addEventListener('keydown', event => {
+            const commandMenu = modal.querySelector('.pricing-more-menu:popover-open');
+            if (commandMenu && event.key === 'Escape') {
+                event.preventDefault(); event.stopImmediatePropagation(); commandMenu.hidePopover();
+                modal.querySelector(`[popovertarget="${commandMenu.id}"]`)?.focus();
+                return;
+            }
             const picker = event.target.closest('.setup-search-dropdown[open]');
             if (picker && event.target.hasAttribute('data-picker-search') && ['Enter', 'ArrowDown', 'ArrowUp'].includes(event.key)) {
                 event.preventDefault();
@@ -625,18 +727,12 @@ const ProductSetup = (() => {
                 if (event.key === 'Enter') option?.click(); else option?.focus();
             }
             if (picker && event.key === 'Escape') {
-                event.preventDefault(); event.stopPropagation(); picker.open = false; picker.querySelector('summary').focus();
+                event.preventDefault(); event.stopImmediatePropagation(); picker.open = false; picker.querySelector('summary').focus();
             }
         });
         byId('setupArtistAdd').addEventListener('click', openArtist);
         byId('setupArtistAddOutside').addEventListener('click', openArtist);
-        byId('setupTypeAdd').addEventListener('click', () => {
-            if (byId('productSetupFields').disabled) return;
-            byId('setupTypeName').value = '';
-            byId('setupTypeError').hidden = true;
-            byId('setupTypeDialog').showModal();
-            byId('setupTypeName').focus();
-        });
+        byId('setupTypeAdd').addEventListener('click', openType);
         byId('setupTypeForm').addEventListener('submit', event => { event.preventDefault(); saveType(); });
         byId('setupTypeSave').addEventListener('click', saveType);
         byId('setupTypeCancel').addEventListener('click', () => { if (!addingType) byId('setupTypeDialog').close(); });
@@ -671,7 +767,10 @@ const ProductSetup = (() => {
             if (event.target.hasAttribute('data-row-version')) changeRowVersion(event.target);
             else if (['checkbox', 'radio'].includes(event.target.type)) update(event);
         });
-        byId('productSetupForm').addEventListener('submit', event => { event.preventDefault(); save(); });
+        byId('productSetupForm').addEventListener('submit', event => {
+            event.preventDefault();
+            save();
+        });
         byId('setupWebsiteSave').addEventListener('click', saveWebsite);
         byId('setupWebsiteForm').addEventListener('submit', event => { event.preventDefault(); saveWebsite(); });
         byId('setupWebsiteCancel').addEventListener('click', () => { if (!addingWebsite) byId('setupWebsiteDialog').close(); });
@@ -683,7 +782,7 @@ const ProductSetup = (() => {
             }
         });
         modal.addEventListener('hide.bs.modal', event => {
-            if (deleteConfirmOpen || websitePanel || byId('setupTypeDialog').open) { event.preventDefault(); return; }
+            if (deleteConfirmOpen || websitePanel || byId('setupTypeDialog').open || byId('setupAiDialog').open) { event.preventDefault(); return; }
             if (saving || importing || addingWebsite || addingArtist || addingType || byId('setupArtistDialog').open || byId('setupWebsiteDialog').open || (dirty && !window.confirm('ยังไม่ได้บันทึกการเปลี่ยนแปลง ต้องการปิดหรือไม่?'))) event.preventDefault();
         });
         modal.addEventListener('hidden.bs.modal', () => { requestToken++; dirty = false; });
@@ -700,6 +799,13 @@ const ProductSetup = (() => {
             sessionStorage.removeItem('productSetupNotice');
         }
     });
+    function openType(requestedName) {
+        if (byId('productSetupFields').disabled) return;
+        byId('setupTypeName').value = typeof requestedName === 'string' ? requestedName : '';
+        byId('setupTypeError').hidden = true;
+        byId('setupTypeDialog').showModal();
+        byId('setupTypeName').focus();
+    }
     async function saveType() {
         if (addingType) return;
         const name = byId('setupTypeName').value.trim();
@@ -716,6 +822,7 @@ const ProductSetup = (() => {
             if (!option) { option = new Option(type.name, type.id); select.add(option); }
             option.textContent = type.name; select.value = String(type.id);
             dirty = true; clearFieldError(select);
+            byId('modalManageData').dispatchEvent(new CustomEvent('setup:types-changed', { detail: { type } }));
             byId('setupTypeDialog').close();
         } catch (error) { fail(error.message); }
         finally {
@@ -724,9 +831,9 @@ const ProductSetup = (() => {
             if (!byId('setupTypeDialog').open) byId('IdType').focus();
         }
     }
-    async function openArtist() {
+    async function openArtist(requestedName, requestedGroup) {
         if (loading || saving || importing || addingWebsite || addingArtist || addingType) return;
-        byId('setupArtistName').value = byId('setupArtistSearch').value.trim();
+        byId('setupArtistName').value = typeof requestedName === 'string' ? requestedName : byId('setupArtistSearch').value.trim();
         byId('setupArtistError').hidden = true;
         byId('setupArtistGroup').innerHTML = '<option value="">กำลังโหลดสังกัด…</option>';
         byId('setupArtistPicker').open = false;
@@ -736,6 +843,9 @@ const ProductSetup = (() => {
         try {
             const groups = await json('/product/setup/artists/groups');
             byId('setupArtistGroup').innerHTML = '<option value="">เลือกสังกัด</option>' + groups.map(g => `<option value="${g.id}">${escape(g.name)}</option>`).join('');
+            const matched = typeof requestedGroup === 'string' && requestedGroup.trim()
+                ? groups.filter(g => normalizedName(g.name) === normalizedName(requestedGroup)) : [];
+            if (matched.length === 1) byId('setupArtistGroup').value = String(matched[0].id);
         } catch (error) { artistError(error.message); }
         finally { addingArtist = false; setBusy(); byId('setupArtistSave').disabled = false; byId('setupArtistName').focus(); }
     }
@@ -762,6 +872,7 @@ const ProductSetup = (() => {
             if (!option) { option = new Option(artist.name, artist.id); select.add(option); }
             option.textContent = artist.name; select.value = String(artist.id);
             dirty = true; clearFieldError(byId('setupArtistChoice')); byId('setupArtistSearch').value = ''; syncArtistPicker();
+            byId('modalManageData').dispatchEvent(new CustomEvent('setup:artists-changed', { detail: { artist } }));
             byId('setupArtistDialog').close(); byId('setupArtistChoice').focus();
         } catch (error) { artistError(error.message); }
         finally {
@@ -812,7 +923,21 @@ const ProductSetup = (() => {
             }
         }
         if (!variants.length) variants = [variant()];
-        if (draft.productName && !byId('pName').value.trim()) byId('pName').value = draft.productName;
+        const details = draft.productDetails || {};
+        const replace = draft.replaceProductDetails === true;
+        if (draft.productName && (replace || !byId('pName').value.trim())) byId('pName').value = draft.productName;
+        for (const [id, value] of [['IdArtist', details.artistId], ['IdType', details.typeId]]) {
+            const select = byId(id);
+            if (value && (replace || !select.value) && [...select.options].some(option => option.value === String(value))) select.value = String(value);
+        }
+        syncArtistPicker();
+        for (const [id, value] of [['end_date', details.endDate], ['send_date', details.sendDate]]) {
+            const input = byId(id), checkbox = byId(`${id}_unscheduled`);
+            if (value && /^\d{4}-\d{2}-\d{2}$/.test(value) && (replace || checkbox.checked || !input.value)) {
+                setProductScheduleCheckbox(id, `${id}_unscheduled`, false);
+                input.value = value;
+            }
+        }
         clearErrors();
         dirty = true;
         render();
@@ -887,7 +1012,7 @@ const ProductSetup = (() => {
         }
     }
 
-    return { open, save, importDraft, openWebsite,
+    return { open, save, importDraft, openWebsite, openArtist, openType,
         missingWebsites(names) { return [...new Set(names)].filter(name => !findWebsite(name)); },
         setImportBusy(value) { importing = value; setBusy(); } };
 })();

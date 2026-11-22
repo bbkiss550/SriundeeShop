@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>เปรียบเทียบสินค้า | Sriundee Shop</title>
+    <link rel="stylesheet" href="/css/product-comparison.css">
+    <script src="/script/product/comparison.js" defer></script>
+</head>
+<body>
+<main>
+    <header>
+        <a href="/product" class="back-link">รายการสินค้าในระบบ</a>
+        <div class="heading-row">
+            <div><p class="eyebrow">SRIUNDEE SHOP</p><h1>เปรียบเทียบรายการสินค้า</h1>
+                <p class="subtitle">ข้อมูลสินค้าในระบบ เทียบกับไฟล์ PreOrder</p></div>
+            <button id="refresh" type="button">อัปเดตข้อมูล</button>
+        </div>
+        <div class="sync-bar">
+            <div><p id="sync-status" role="status" aria-live="polite">กำลังโหลดข้อมูลล่าสุด…</p>
+                <p id="source-info" class="muted"></p></div>
+            <label class="auto-refresh"><input type="checkbox" id="auto-refresh" checked> อัปเดตอัตโนมัติทุก 30 วินาที</label>
+        </div>
+        <div id="error" class="error" role="alert" hidden><span id="error-message"></span>
+            <a id="login-link" href="/login" hidden>เข้าสู่ระบบ</a></div>
+    </header>
+    <div id="report" hidden>
+        <section class="stats" aria-label="สรุปผลเปรียบเทียบ">
+            <div class="stat"><span>สินค้าในระบบ</span><strong id="system-count">—</strong></div>
+            <div class="stat"><span>จับคู่กับไฟล์ได้</span><strong id="matched-count">—</strong></div>
+            <div class="stat warning"><span>ยังไม่พบแยกในระบบ</span><strong id="missing-count">—</strong></div>
+            <div class="stat"><span>มีเฉพาะในระบบ</span><strong id="system-only-count">—</strong></div>
+        </section>
+        <div class="tools"><nav aria-label="ส่วนของรายงาน"><a href="#missing">รายการที่ยังไม่พบ</a><a href="#variants">ตัวเลือกที่ควรตรวจ</a><a href="#names">ชื่อที่ต่างกัน</a><a href="#matched">รายการที่จับคู่ได้</a></nav>
+            <label class="search">ค้นหาสินค้า<input id="search" type="search" placeholder="ชื่อสินค้า หรือ ID" autocomplete="off"></label></div>
+        <p id="scope" class="muted"></p>
+        <section id="missing"><h2>รายการในไฟล์ที่ยังไม่พบแยกในระบบ <span id="missing-badge" class="badge"></span></h2>
+            <p>นับแยกแคมเปญและบางเวอร์ชันตามไฟล์ บางรายการอาจเพิ่มเป็นเวอร์ชันของสินค้าหลักได้</p>
+            <div class="table-scroll" role="region" aria-label="รายการที่ยังไม่พบ" tabindex="0"><table><thead><tr><th scope="col">รายการในไฟล์</th><th scope="col">แถวที่พบ</th><th scope="col">ตำแหน่งต้นทาง</th></tr></thead><tbody id="missing-rows"></tbody></table></div>
+        </section>
+        <section id="variants"><h2>ตัวเลือกที่ควรตรวจเพิ่ม</h2><div id="variant-issues"></div></section>
+        <section id="system-only" hidden><h2>สินค้าที่มีเฉพาะในระบบ</h2><div class="table-scroll" role="region" aria-label="สินค้าที่มีเฉพาะในระบบ" tabindex="0"><table><thead><tr><th scope="col">ID</th><th scope="col">ชื่อในระบบ</th></tr></thead><tbody id="system-only-rows"></tbody></table></div></section>
+        <section id="names"><h2>ชื่อที่ต่างกัน แต่จับคู่สินค้าหลักได้</h2><div class="table-scroll" role="region" aria-label="ชื่อสินค้าที่ต่างกัน" tabindex="0"><table><thead><tr><th scope="col">ID</th><th scope="col">ชื่อในระบบ</th><th scope="col">ชื่อในไฟล์</th><th scope="col">ตำแหน่งต้นทาง</th></tr></thead><tbody id="name-rows"></tbody></table></div></section>
+        <section id="matched"><h2>สินค้าที่จับคู่กับไฟล์ได้ <span id="matched-badge" class="badge"></span></h2><div class="table-scroll" role="region" aria-label="สินค้าที่จับคู่ได้" tabindex="0"><table><thead><tr><th scope="col">ID</th><th scope="col">ชื่อในระบบ</th><th scope="col">แถวที่พบ</th><th scope="col">ตำแหน่งต้นทาง</th></tr></thead><tbody id="matched-rows"></tbody></table></div></section>
+        <footer><p>ตรวจความครอบคลุมของรายการสินค้าเป็นหลัก การจับคู่ชื่อไม่ได้ยืนยันว่าราคา เว็บ เวอร์ชัน ปก และจำนวนสั่งซื้อตรงกันทั้งหมด ยอดคงเหลือในไฟล์เป็นยอดคำสั่งซื้อ จึงไม่ใช้เทียบกับราคาสินค้าต่อหน่วย</p>
+            <p>รายงานอ่านข้อมูลล่าสุดจากระบบและไฟล์ต้นทาง โดยไม่แก้ไขข้อมูลทั้งสองแหล่ง</p></footer>
+    </div>
+</main>
+</body>
+</html>

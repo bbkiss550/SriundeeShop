@@ -84,8 +84,14 @@ public class ProductImageController {
     public record TextInput(String text) {}
 
     @PostMapping("/parse")
-    public ProductImageDraft parse(@RequestBody TextInput input) {
-        return parser.parse(input.text());
+    public ProductImageDraft parse(@RequestBody TextInput input,
+            @RequestHeader(value="X-OCR-Request-Id",required=false) String requestId,HttpSession session) {
+        ReadProgress progress=requestId==null?new ReadProgress():job(session,requestId,true);
+        try {
+            progress.begin();progress.check();
+            Object user=session.getAttribute(LoginController.SESSION_USER_ID);
+            return aiReader!=null && user instanceof Number id?aiReader.parse(id.intValue(),input.text(),progress):parser.parse(input.text());
+        } finally { progress.finish(); }
     }
 
     @ExceptionHandler(ImageReadException.class)

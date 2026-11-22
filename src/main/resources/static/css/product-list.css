@@ -1,9 +1,36 @@
 /* Wide product names, compact action columns, and horizontal scrolling on small screens. */
+.product-list-page .product-create-button {
+    position: fixed;
+    left: 50%;
+    transform: translateX(-50%);
+    bottom: calc(var(--app-shell-footer-height, 52px) + 20px + env(safe-area-inset-bottom, 0px));
+    z-index: 1035;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    min-height: 56px;
+    padding: 14px 22px;
+    border-radius: 28px;
+    font-size: 1rem;
+    font-weight: 600;
+    box-shadow: 0 6px 18px #0004;
+    transition: box-shadow .15s ease, background-color .15s ease;
+}
+.product-list-page .product-create-button:hover { box-shadow: 0 8px 22px #0005; }
+.product-list-page .product-create-button:focus-visible { outline: 3px solid #7ee2b1; outline-offset: 4px; }
+.product-list-page .product-create-button .product-create-icon {
+    display: block;
+    flex: 0 0 24px;
+    width: 24px;
+    height: 24px;
+}
+.product-list-page .page-content { padding-bottom: 88px; }
 .product-list-page #main { padding-left: 12px !important; padding-right: 12px !important; }
 .product-list-page .page-content > .row,
 .product-list-page .page-content > .row > .col-12 > .row { --bs-gutter-x: 0; }
 .product-list-page .product-list-card > .card-header { padding-left: 12px; padding-right: 12px; }
-.product-list-page .product-list-body { padding: 0 12px 16px; min-width: 0; }
+.product-list-page .product-list-body { padding: 16px 12px; min-width: 0; }
 .product-list-page .product-table-scroll { width: 100%; overflow-x: auto; }
 .product-list-page .product-table { width: 100% !important; min-width: 1120px; table-layout: fixed; }
 .product-list-page .product-table th,
@@ -37,8 +64,13 @@
 .product-list-page .dataTable-top .dataTable-search { float: none; margin-left: auto; }
 .product-list-page .dataTable-input { width: 220px; max-width: 100%; }
 @media (max-width: 575px) {
+    .product-list-page .product-create-button { bottom: calc(var(--app-shell-footer-height, 52px) + 16px + env(safe-area-inset-bottom, 0px)); width: 56px; height: 56px; padding: 0; border-radius: 50%; }
+    .product-list-page .product-create-label { display: none; }
     .product-list-page #main { padding-left: 8px !important; padding-right: 8px !important; }
     .product-list-page .product-list-body { padding-left: 8px; padding-right: 8px; }
     .product-list-page .dataTable-top .dataTable-search { width: 100%; }
     .product-list-page .dataTable-input { width: 100%; }
+}
+@media (prefers-reduced-motion: reduce) {
+    .product-list-page .product-create-button { transition: none; }
 }

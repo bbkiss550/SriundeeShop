@@ -118,6 +118,7 @@ document.addEventListener('DOMContentLoaded', () => {
     function render(result,fromImage=false) {
         if(fromImage)imageReadInfo={source:result.readSource,message:result.readMessage};
         draft = result;
+        ProductDraftReview.render(result);
         applied = false;
         additionalWarnings = [];
         const count = (result.versions || []).reduce((sum, item) => sum + item.groups.length, 0);
@@ -143,22 +144,22 @@ document.addEventListener('DOMContentLoaded', () => {
         byId('setupResultRows').replaceChildren(...rows);
         byId('setupResultTableWrap').hidden = !rows.length;
         warnings(result.warnings || []);
-        byId('setupApplyImage').disabled = !count;
+        byId('setupApplyImage').disabled = !count && !ProductDraftReview.hasData(ProductDraftReview.collect(result));
         byId('setupImageResult').hidden = false;
         renderUnknownWebsites();
     }
     async function request(url, options) {
         if (busy) return;
-        const operation = { controller: new AbortController(), id: url.endsWith('/read') ? crypto.randomUUID() : null, stopped: false, timer: null };
+        const operation = { controller: new AbortController(), image: url.endsWith('/read'), id: crypto.randomUUID(), stopped: false, timer: null };
         activeRequest = operation;
         busy = true;
         byId('setupStopImage').hidden = false;
         byId('setupStopImage').disabled = false;
-        byId('setupStopImage').textContent = operation.id ? 'หยุดอ่านภาพ' : 'หยุดจัดกลุ่ม';
+        byId('setupStopImage').textContent = operation.image ? 'หยุดอ่านภาพ' : 'หยุดจัดกลุ่ม';
         ProductSetup.setImportBusy(true);
         byId('setupImageError').hidden = true;
-        status(operation.id ? 'กำลังอ่านและจัดกลุ่มข้อมูลจากส่วนที่เลือก อาจใช้เวลาสักครู่…' : 'กำลังจัดกลุ่มจากข้อความ…');
-        progress(0, operation.id ? 'กำลังเตรียมภาพส่วนที่เลือก' : 'กำลังเตรียมข้อความ');
+        status(operation.image ? 'กำลังอ่านข้อมูลสินค้าและรายการราคาจากภาพ อาจใช้เวลาสักครู่…' : 'กำลังอ่านข้อมูลสินค้าและรายการราคาจากข้อความ…');
+        progress(0, operation.image ? 'กำลังเตรียมภาพส่วนที่เลือก' : 'กำลังเตรียมข้อความ');
         const poll = async () => {
             if (activeRequest !== operation || operation.stopped) return;
             try {
@@ -173,7 +174,7 @@ document.addEventListener('DOMContentLoaded', () => {
         try {
             const prepared = typeof options === 'function' ? await options() : options;
             if (operation.stopped) return;
-            progress(5, operation.id ? 'กำลังส่งภาพส่วนที่เลือก' : 'กำลังจัดกลุ่มจากข้อความ');
+            progress(5, operation.image ? 'กำลังส่งภาพส่วนที่เลือก' : 'กำลังอ่านข้อมูลจากข้อความ');
             if (operation.id) operation.timer = setTimeout(poll, 300);
             const response = await fetch(url, { ...prepared, signal: operation.controller.signal,
                 headers: { ...(prepared.headers || {}), ...(operation.id ? { 'X-OCR-Request-Id': operation.id } : {}) } });
@@ -185,11 +186,11 @@ document.addEventListener('DOMContentLoaded', () => {
             if (operation.stopped) return;
             if (!response.ok) throw new Error(response.status === 413 ? 'ภาพต้องมีขนาดไม่เกิน 8 MB'
                 : result.message || 'อ่านภาพไม่ได้ ลองภาพที่ชัดขึ้นหรือครอปเฉพาะส่วนข้อความ');
-            render(result,!!operation.id);
+            render(result,operation.image);
             progress(100, result.readSource==='AI'?'AI อ่านและจัดกลุ่มข้อมูลเสร็จแล้ว':result.readSource==='OCR'?'OCR อ่านและจัดกลุ่มข้อมูลเสร็จแล้ว':'จัดกลุ่มข้อความเสร็จแล้ว');
             const hasOffers = (result.versions || []).some(version => version.groups?.length);
-            status(hasOffers ? 'จัดกลุ่มเสร็จแล้ว กด “เติมข้อมูลลงฟอร์ม” เพื่อตรวจแก้ก่อนบันทึก'
-                : 'ยังไม่พบรายการราคา จึงยังเติมลงฟอร์มไม่ได้ กรุณาตรวจชื่อรายการและราคาในข้อความ');
+            status(hasOffers ? 'ตรวจข้อมูลสินค้าและรายการราคา แล้วกด “เติมข้อมูลลงฟอร์ม”'
+                : 'ยังไม่พบรายการราคา เติมข้อมูลสินค้าที่อ่านได้ก่อน แล้วเพิ่มราคาในฟอร์มได้');
         } catch (failure) {
             if (!operation.stopped) {
                 error(failure.message || 'อ่านภาพไม่ได้ กรุณาลองใหม่');
@@ -216,7 +217,7 @@ document.addEventListener('DOMContentLoaded', () => {
         operation.controller.abort();
         byId('setupStopImage').disabled = true;
         byId('setupStopImage').textContent = 'กำลังหยุด…';
-        status(operation.id ? 'กำลังหยุดอ่านภาพ…' : 'กำลังหยุดจัดกลุ่ม…');
+        status(operation.image ? 'กำลังหยุดอ่านภาพ…' : 'กำลังหยุดจัดกลุ่ม…');
         try {
             if (operation.id) {
                 const response = await fetch(`/product/setup/image/cancel/${operation.id}`, { method: 'POST' });
@@ -231,9 +232,9 @@ document.addEventListener('DOMContentLoaded', () => {
                 }
                 if (!state.done) throw new Error('ระบบยังหยุดไม่เสร็จ กรุณาลองหยุดอีกครั้ง');
             }
-            byId('setupImageProgressStage').textContent = operation.id ? 'หยุดอ่านภาพแล้ว' : 'หยุดจัดกลุ่มแล้ว';
+            byId('setupImageProgressStage').textContent = operation.image ? 'หยุดอ่านภาพแล้ว' : 'หยุดจัดกลุ่มแล้ว';
             byId('setupImageError').hidden = true;
-            status(operation.id ? 'หยุดอ่านภาพแล้ว สามารถเลือกกรอบและอ่านใหม่ได้' : 'หยุดจัดกลุ่มแล้ว สามารถแก้ไขข้อความและลองใหม่ได้');
+            status(operation.image ? 'หยุดอ่านภาพแล้ว สามารถเลือกกรอบและอ่านใหม่ได้' : 'หยุดจัดกลุ่มแล้ว สามารถแก้ไขข้อความและลองใหม่ได้');
             finishRequest(operation);
         } catch (failure) {
             // Keep the form locked until cancellation can be confirmed, then allow retrying Stop.
@@ -245,7 +246,9 @@ document.addEventListener('DOMContentLoaded', () => {
     });
     document.addEventListener('paste', event => {
         const modal = byId('modalManageData');
-        if (!modal.classList.contains('show') || busy || source !== 'image' || byId('productSetupFields').disabled || modal.querySelector('dialog[open]')) return;
+        const aiDialog = byId('setupAiDialog');
+        if (!aiDialog.open || busy || source !== 'image' || byId('setupAiFields').disabled
+                || [...modal.querySelectorAll('dialog[open]')].some(dialog => dialog !== aiDialog)) return;
         const clipboard = event.clipboardData;
         if (!clipboard) return;
         // Keep ordinary text paste working in product fields and the OCR text editor.
@@ -322,13 +325,12 @@ document.addEventListener('DOMContentLoaded', () => {
     });
     byId('setupApplyImage').addEventListener('click', () => {
         if (!draft || busy || applied) return;
-        additionalWarnings = ProductSetup.importDraft(draft);
+        additionalWarnings = ProductSetup.importDraft(ProductDraftReview.collect(draft));
         warnings([...(draft.warnings || []), ...additionalWarnings]);
         applied = true;
         byId('setupApplyImage').disabled = true;
         status('เติมข้อมูลลงฟอร์มแล้ว ตรวจเวอร์ชัน เว็บ และราคาด้านล่างก่อนกดบันทึกสินค้าทั้งหมด');
-        window.ProductSetupSteps?.show(2);
-        byId('setupVariantsTitle').scrollIntoView({ block: 'start', behavior: 'auto' });
+        window.ProductSetupLayout?.closeAi(true);
     });
     byId('modalManageData').addEventListener('setup:reset', reset);
     byId('modalManageData').addEventListener('hidden.bs.modal', reset);
@@ -337,5 +339,10 @@ document.addEventListener('DOMContentLoaded', () => {
         additionalWarnings = additionalWarnings.filter(message => !message.includes(': ไม่พบเว็บ '));
         warnings([...(draft.warnings || []), ...additionalWarnings]);
         renderUnknownWebsites();
+    });
+    byId('modalManageData').addEventListener('setup:draft-details-changed', () => {
+        if (!draft || busy || applied) return;
+        const count = (draft.versions || []).reduce((sum, version) => sum + version.groups.length, 0);
+        byId('setupApplyImage').disabled = !count && !ProductDraftReview.hasData(ProductDraftReview.collect(draft));
     });
 });

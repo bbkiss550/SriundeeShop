@@ -87,6 +87,7 @@ public class ProductImageTextParser {
             }
             Matcher title = EXPLICIT_NAME.matcher(line);
             if (title.matches()) { productName = title.group(1).strip(); continue; }
+            if (ProductDraftMetadata.metadataLine(line)) continue;
             Matcher choices = COVER_CHOICES.matcher(line);
             if (choices.matches()) {
                 String names = choices.group(2).replaceFirst("(?iu)\\s+(?:ver\\.?|version|เวอร์ชัน|เวอร์ชั่น)\\s*[.:]?$", "");
@@ -224,7 +225,7 @@ public class ProductImageTextParser {
         warnings.add("ตรวจชื่อสินค้า ศิลปิน ประเภท วันที่ และของแถมจากภาพอีกครั้ง ระบบไม่เดาข้อมูลที่ไม่ได้ระบุ");
         return new ProductImageDraft(productName, versions.entrySet().stream()
                 .map(entry -> new VersionDraft(entry.getKey(), ProductImageCoverNaming.apply(entry.getValue(),unnamed))).toList(),
-                warnings.stream().distinct().toList(), raw);
+                warnings.stream().distinct().toList(), raw).withProductDetails(ProductDraftMetadata.read(raw));
     }
 
     private List<BigDecimal> numbers(String text) {
@@ -303,7 +304,7 @@ public class ProductImageTextParser {
         List<String> warnings = new ArrayList<>(draft.warnings());
         warnings.addAll(parsed.warnings());
         warnings.add("แยกปกตามเงื่อนไขระบุปก / สุ่มปก โดยตรวจราคาและเว็บตรงกับผล AI แล้ว กรุณาตรวจทานก่อนบันทึก");
-        return new ProductImageDraft(draft.productName(), parsed.versions(), warnings.stream().distinct().toList(), draft.rawText());
+        return new ProductImageDraft(draft.productName(), parsed.versions(), warnings.stream().distinct().toList(), draft.rawText()).withProductDetails(draft.productDetails());
     }
     private record OfferAmounts(List<String> websites, BigDecimal price, BigDecimal deposit) {}
     private OfferAmounts offerAmounts(PriceDraft offer) {

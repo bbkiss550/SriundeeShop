@@ -1,0 +1,115 @@
+/* A single editable form, with the AI assistant in its own native modal. */
+.product-setup .setup-header-actions { display: flex; align-items: center; gap: 18px; flex-shrink: 0; }
+.product-setup .setup-header-actions > .btn-close { padding: 12px; margin: -4px -6px 0 0; }
+html[data-theme="dark"] .product-setup .setup-header-actions > .btn-close,
+html[data-theme="dark"] .product-setup .setup-ai-header > .btn-close { filter: invert(1) grayscale(100%) brightness(160%); opacity: .8; }
+.product-setup .setup-ai-open { min-height: 42px; padding: 9px 14px; border: 1px solid var(--pricing-secondary-line); background: var(--pricing-secondary); color: var(--pricing-secondary-text); font-weight: 600; white-space: nowrap; }
+.product-setup .setup-ai-open:hover { background: var(--pricing-secondary-hover); color: var(--pricing-heading); }
+.product-setup #setupInfoSection { margin: 0; padding: 0; border: 0; }
+.product-setup #setupPricingSection { margin-top: 26px; padding-top: 24px; border-top: 1px solid var(--setup-line); }
+.product-setup .setup-section-heading { margin-bottom: 18px; }
+.product-setup .setup-info-grid { gap: 12px 18px; }
+.product-setup #productSetupForm .setup-info-grid > .setup-field,
+.product-setup #productSetupForm .setup-extra-grid > .setup-field,
+.product-setup .setup-website-dialog .setup-field { display: grid; grid-template-columns: 114px minmax(0,1fr); align-items: start; gap: 0; }
+.product-setup #productSetupForm .setup-info-grid > .setup-field-add { grid-template-columns: 114px minmax(0,1fr) 42px; }
+.product-setup #productSetupForm .setup-field > label:not(.setup-check),
+.product-setup .setup-website-dialog .setup-field > label {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 4px;
+    grid-column: 1;
+    grid-row: 1;
+    min-height: 44px;
+    padding: 9px 10px;
+    margin: 0;
+    border: 1px solid #cbd8e8;
+    border-right: 0;
+    border-radius: 4px 0 0 4px;
+    background: #e6f0fa;
+    color: #3c59bb !important;
+    font-size: .875rem;
+    font-weight: 500;
+    line-height: 1.5;
+    text-align: right;
+}
+.product-setup #productSetupForm .setup-field > .form-control,
+.product-setup #productSetupForm .setup-field > .form-select,
+.product-setup .setup-website-dialog .setup-field > .form-control,
+.product-setup .setup-website-dialog .setup-field > .form-select { grid-column: 2; grid-row: 1; height: 44px; min-height: 44px; width: 100%; min-width: 0; border-radius: 0 4px 4px 0; padding: 9px 12px; font-size: 1rem; }
+.product-setup #productSetupForm .setup-field > details { grid-column: 2; grid-row: 1; }
+.product-setup #productSetupForm .setup-field > details > summary { min-height: 44px; height: 44px; padding: 9px 12px; border-radius: 0; font-size: 1rem; }
+.product-setup #productSetupForm .setup-field-add > .form-select { border-radius: 0; }
+.product-setup #productSetupForm .setup-field-add > .setup-inline-add { grid-column: 3; grid-row: 1; height: 44px; min-height: 44px; width: 42px; border-radius: 0 4px 4px 0; }
+.product-setup #productSetupForm .setup-field > .setup-field-error { grid-column: 2 / -1; grid-row: auto; margin-top: 5px; }
+.product-setup #productSetupForm .setup-field > .setup-check { grid-column: 2 / -1; grid-row: 2; min-height: 30px; margin: 6px 0 0; }
+.product-setup .setup-extra-grid { gap: 12px 18px; }
+.product-setup .setup-extra-options { margin-top: 18px; }
+.product-setup .setup-footer-info > span { display: block; font-size: .875rem; font-weight: 600; }
+.product-setup #setupAiDialog {
+    position: fixed;
+    inset: 0;
+    width: min(1040px, calc(100vw - 32px));
+    max-width: none;
+    max-height: calc(100dvh - 40px);
+    margin: auto;
+    padding: 0;
+    overflow: hidden;
+    border: 1px solid var(--pricing-field-line);
+    border-radius: 12px;
+    background: var(--pricing-card);
+    color: var(--pricing-text);
+    box-shadow: 0 24px 90px #0007;
+}
+.product-setup #setupAiDialog[open] { display: flex; flex-direction: column; }
+.product-setup #setupAiDialog::backdrop { background: #07101dc4; }
+.product-setup .setup-ai-header { display: flex; flex-shrink: 0; justify-content: space-between; align-items: flex-start; gap: 18px; padding: 20px 24px; border-bottom: 1px solid var(--setup-line); }
+.product-setup .setup-ai-header h5 { font-size: 1.125rem; margin-bottom: 7px; }
+.product-setup .setup-ai-header > .btn-close { flex-shrink: 0; padding: 12px; }
+.product-setup .setup-ai-body { min-height: 0; overflow-y: auto; padding: 22px 24px; overscroll-behavior: contain; }
+.product-setup .setup-ai-footer { display: flex; flex-shrink: 0; justify-content: flex-end; gap: 10px; padding: 16px 24px; border-top: 1px solid var(--setup-line); }
+.product-setup .setup-ai-footer .btn { min-height: 42px; }
+.product-setup #setupAiFields:disabled { opacity: .8; }
+.product-setup #setupAiFields .setup-image-import { margin: 0; padding: 0; }
+.product-setup #setupAiFields .setup-import-intro { margin: 8px 0 18px; }
+.product-setup #setupAiFields .setup-result-scroll { max-width: 100%; }
+.product-setup .setup-draft-details { border: 1px solid var(--setup-line); border-radius: 8px; padding: 18px; margin: 16px 0 22px; }
+.product-setup .setup-draft-details h6 { color: var(--pricing-heading); margin: 0 0 8px; }
+.product-setup .setup-draft-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 14px 18px; margin: 16px 0; }
+.product-setup .setup-draft-field { display: grid; grid-template-columns: 114px minmax(0,1fr); gap: 0; align-items: start; min-width: 0; }
+.product-setup .setup-draft-name { grid-column: 1 / -1; }
+.product-setup .setup-draft-add { grid-template-columns: 114px minmax(0,1fr) 42px; }
+.product-setup .setup-draft-field > label { display: flex; align-items: center; justify-content: flex-end; min-height: 44px; padding: 9px 10px; margin: 0; border: 1px solid #cbd8e8; border-right: 0; border-radius: 4px 0 0 4px; background: #e6f0fa; color: #3c59bb !important; font-size: .875rem; }
+.product-setup .setup-draft-field > input, .product-setup .setup-draft-field > select { height: 44px; min-width: 0; border-radius: 0 4px 4px 0; }
+.product-setup .setup-draft-add > select { border-radius: 0; }
+.product-setup .setup-draft-add > button { width: 42px; height: 44px; padding: 0; border-radius: 0 4px 4px 0; }
+.product-setup .setup-draft-add > p { grid-column: 2 / -1; margin-top: 6px; font-size: .8125rem; }
+.product-setup .setup-draft-replace { display: flex; align-items: center; gap: 8px; font-size: .875rem; margin: 0 0 6px; cursor: pointer; }
+.product-setup .setup-draft-replace input { width: 18px; height: 18px; flex-shrink: 0; accent-color: #435ebe; }
+@media(max-width:900px) {
+    .product-setup .setup-draft-grid { grid-template-columns: minmax(0,1fr); }
+    .product-setup .setup-info-grid { grid-template-columns: minmax(0,1fr); }
+    .product-setup .setup-info-layout { grid-template-columns: minmax(0,1fr); }
+    .product-setup .setup-image { display: none; }
+}
+@media(max-width:575px) {
+    .product-setup .setup-draft-details { padding: 12px; }
+    .product-setup .setup-draft-field { grid-template-columns: 100px minmax(0,1fr); }
+    .product-setup .setup-draft-add { grid-template-columns: 100px minmax(0,1fr) 42px; }
+    .product-setup .setup-draft-field > label { padding-left: 5px; padding-right: 8px; }
+    .product-setup .modal-header { flex-wrap: wrap; gap: 14px; }
+    .product-setup .setup-header-actions { width: 100%; justify-content: space-between; }
+    .product-setup #productSetupForm .setup-info-grid > .setup-field,
+    .product-setup #productSetupForm .setup-extra-grid > .setup-field,
+    .product-setup .setup-website-dialog .setup-field { grid-template-columns: 100px minmax(0,1fr); }
+    .product-setup #productSetupForm .setup-info-grid > .setup-field-add { grid-template-columns: 100px minmax(0,1fr) 42px; }
+    .product-setup #productSetupForm .setup-field > label:not(.setup-check),
+    .product-setup .setup-website-dialog .setup-field > label { padding-left: 5px; padding-right: 8px; }
+    .product-setup #productSetupForm .setup-field > .form-control,
+    .product-setup #productSetupForm .setup-field > .form-select,
+    .product-setup #productSetupForm .setup-field > details > summary { font-size: .9375rem; padding-left: 9px; }
+    .product-setup #setupAiDialog { width: calc(100vw - 16px); max-height: calc(100dvh - 16px); }
+    .product-setup .setup-ai-header, .product-setup .setup-ai-body { padding: 18px 16px; }
+    .product-setup .setup-ai-footer { flex-wrap: wrap; padding: 14px 16px; }
+}

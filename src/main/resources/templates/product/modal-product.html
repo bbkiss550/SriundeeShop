@@ -4,22 +4,90 @@
             <div class="modal-header">
                 <div>
                     <h4 class="modal-title" id="productSetupTitle">เพิ่มสินค้า</h4>
-                    <p class="setup-subtitle">ตั้งค่าข้อมูล เวอร์ชัน และราคาทุกเว็บ แล้วบันทึกพร้อมกันครั้งเดียว</p>
+                    <p class="setup-subtitle">กรอกข้อมูลสินค้าและราคาทุกรายการ แล้วบันทึกพร้อมกัน</p>
                 </div>
-                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="ปิดหน้าตั้งค่าสินค้า"></button>
+                <div class="setup-header-actions">
+                    <button type="button" class="btn setup-ai-open" id="setupAiOpen" aria-haspopup="dialog" aria-controls="setupAiDialog">ใช้ AI ช่วยกรอก</button>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="ปิดหน้าตั้งค่าสินค้า"></button>
+                </div>
             </div>
             <div class="modal-body">
-                <div class="setup-step-tabs" role="tablist" aria-label="ขั้นตอนตั้งค่าสินค้า">
-                    <button type="button" role="tab" id="setupStepTab0" aria-controls="setupStepPanel0" data-setup-step="0">1 ภาพ / ข้อความ</button>
-                    <button type="button" role="tab" id="setupStepTab1" aria-controls="setupStepPanel1" data-setup-step="1">2 ข้อมูลสินค้า</button>
-                    <button type="button" role="tab" id="setupStepTab2" aria-controls="setupStepPanel2" data-setup-step="2">3 เว็บ / เวอ / ปก / ราคา</button>
-                </div>
                 <div id="productSetupLoading" class="setup-loading" role="status" hidden>กำลังโหลดข้อมูลสินค้า…</div>
                 <div id="productSetupError" class="alert alert-danger" role="alert" tabindex="-1" hidden></div>
                 <form id="productSetupForm" novalidate>
                     <fieldset id="productSetupFields">
-                        <section class="setup-image-import" id="setupStepPanel0" role="tabpanel" aria-labelledby="setupStepTab0">
+                        <section class="setup-section" id="setupInfoSection" aria-labelledby="setupInfoTitle">
+                            <div class="setup-section-heading">
+                                <div><h5 id="setupInfoTitle">ข้อมูลสินค้า</h5><p>ช่องที่มี * จำเป็นต้องกรอก ใช้ข้อมูลนี้ร่วมกันทุกเวอร์ชัน</p></div>
+                            </div>
+                            <input type="hidden" id="IdProduct">
+                            <div class="setup-info-layout"><div class="setup-info-main"><div class="setup-info-grid">
+                                <div class="setup-field setup-name">
+                                    <label for="pName">ชื่อสินค้า <span class="setup-required">*</span></label>
+                                    <input type="text" class="form-control" id="pName" maxlength="255" autocomplete="off" data-field="product.name" placeholder="เช่น ALD1 Garage Season’s Greetings">
+                                </div>
+                                <div class="setup-field setup-field-add">
+                                    <label for="IdType">ประเภทสินค้า <span class="setup-required">*</span></label>
+                                    <select class="form-select" th:utext="${ListType}" id="IdType" data-field="product.type"></select>
+                                    <button type="button" class="btn btn-success setup-inline-add" id="setupTypeAdd" aria-label="เพิ่มประเภท">＋</button>
+                                </div>
+                                <div class="setup-field setup-field-add">
+                                    <label id="setupArtistLabel" for="setupArtistChoice">ชื่อศิลปิน <span class="setup-required">*</span></label>
+                                    <select class="form-select" th:utext="${ListArtist}" id="IdArtist" data-field="product.artist" hidden></select>
+                                    <details id="setupArtistPicker" class="setup-search-dropdown">
+                                        <summary class="form-select" id="setupArtistChoice" aria-labelledby="setupArtistLabel setupArtistChoice">เลือกศิลปิน</summary>
+                                        <div class="setup-dropdown-panel" id="setupArtistDropdown" popover="manual">
+                                            <input type="search" id="setupArtistSearch" class="form-control" data-picker-search placeholder="พิมพ์ค้นหาศิลปิน…" aria-label="ค้นหาศิลปิน" autocomplete="off">
+                                            <div class="setup-dropdown-options" id="setupArtistOptions"></div>
+                                            <p class="setup-hint setup-search-empty" hidden>ไม่พบศิลปินที่ค้นหา</p>
+                                            <button type="button" class="btn btn-success setup-artist-add" id="setupArtistAdd">＋ เพิ่มศิลปิน</button>
+                                        </div>
+                                    </details>
+                                    <button type="button" class="btn btn-success setup-inline-add" id="setupArtistAddOutside" aria-label="เพิ่มศิลปิน">＋</button>
+                                </div>
+                                <div class="setup-field setup-status-field">
+                                    <label for="IdProductStatus">สถานะ <span class="setup-required">*</span></label>
+                                    <select class="form-select" th:utext="${ListProductstatus}" id="IdProductStatus" data-field="product.product_status"></select>
+                                </div>
+                            </div>
+                            <details class="setup-extra-options" id="setupExtraOptions" open>
+                                <summary>วันปิดรับ วันส่ง และรูปสินค้า <span>ไม่บังคับ</span></summary>
+                                <div class="setup-extra-grid"><div class="setup-field">
+                                    <label for="end_date">วันที่ปิดรับ</label>
+                                    <input type="date" class="form-control" id="end_date" data-native-date="true" data-field="product.end_date">
+                                    <label class="setup-check"><input type="checkbox" id="end_date_unscheduled" onchange="toggleProductScheduleDate('end_date', 'end_date_unscheduled')"> ไม่มีกำหนด</label>
+                                </div>
+                                <div class="setup-field">
+                                    <label for="send_date">วันที่กำหนดส่ง</label>
+                                    <input type="date" class="form-control" id="send_date" data-native-date="true" data-field="product.send_date">
+                                    <label class="setup-check"><input type="checkbox" id="send_date_unscheduled" onchange="toggleProductScheduleDate('send_date', 'send_date_unscheduled')"> ไม่มีกำหนด</label>
+                                </div>
+                                <div class="setup-field setup-picture-field">
+                                    <label for="pPic">ลิงก์รูปสินค้า</label>
+                                    <input type="url" class="form-control" id="pPic" placeholder="https://…" oninput="updateImagePreview()">
+                                </div>
+                                </div>
+                            </details></div>
+                                <aside class="setup-image"><img th:src="@{/mazer/dist/assets/images/samples/no-photo.png}" id="showImage" alt="ตัวอย่างภาพสินค้า"><p class="setup-hint">ภาพตัวอย่างสินค้า</p></aside>
+                            </div>
+                        </section>
+                        <section class="setup-section" id="setupPricingSection" aria-labelledby="setupVariantsTitle">
+                            <div class="setup-section-heading">
+                                <div><h5 id="setupVariantsTitle">เว็บไซต์ เวอร์ชัน ปก และราคา <span id="setupReviewCount"></span></h5><p>เลือกเว็บ แล้วกรอกเวอร์ชัน ปก และราคา · หลายเว็บที่ราคาเท่ากันเลือกไว้ในกลุ่มเดียวกันได้</p></div>
+                            </div>
+                            <div id="setupWebsiteNotice" class="alert alert-success" role="status" hidden></div>
+                            <div id="setupVersions" data-field="versions"></div>
+                            <p class="setup-hint">ไม่มีเวอร์ชันให้ใช้ Standard · ไม่มีปกให้ใช้ ทั่วไป · ไม่เก็บมัดจำให้ใส่ 0 บาท</p>
+                        </section>
+
+                    </fieldset>
+                </form>
+                <dialog id="setupAiDialog" class="setup-ai-dialog" aria-labelledby="setupAiTitle">
+                    <div class="setup-ai-header"><div><h5 id="setupAiTitle">ใช้ AI ช่วยกรอกสินค้า</h5><p class="setup-hint">นำเข้าจากภาพหรือข้อความ แล้วตรวจข้อมูลก่อนเติมลงฟอร์ม</p></div><button type="button" class="btn-close" data-ai-close aria-label="กลับไปฟอร์มสินค้า"></button></div>
+                    <div class="setup-ai-body"><fieldset id="setupAiFields">
+                    <section class="setup-image-import" id="setupAiImport" role="region" aria-labelledby="setupImageImportTitle">
                             <h5 id="setupImageImportTitle">เริ่มจากภาพหรือข้อความประกาศเปิดรับ</h5>
+                            <p class="setup-hint setup-import-intro">อ่านภาพหรือจัดกลุ่มข้อความ ตรวจผลก่อนเติมลงฟอร์มสินค้า ข้อมูลเดิมจะยังอยู่</p>
                             <div class="setup-import-sources" role="group" aria-label="เลือกแหล่งข้อมูล">
                                 <button type="button" class="btn btn-primary" data-import-source="image" aria-pressed="true" data-ocr-control>อ่านจากภาพ</button>
                                 <button type="button" class="btn btn-outline-primary" data-import-source="text" aria-pressed="false" data-ocr-control>วางข้อความ</button>
@@ -65,6 +133,20 @@
                             <div id="setupImageError" class="alert alert-danger" role="alert" hidden></div>
                             <div id="setupImageResult" hidden>
                                 <p id="setupImageReadMethod" class="setup-hint" role="status" hidden></p>
+                                <section id="setupDraftDetails" class="setup-draft-details" aria-labelledby="setupDraftDetailsTitle">
+                                    <h6 id="setupDraftDetailsTitle">ข้อมูลสินค้าที่อ่านได้</h6>
+                                    <p class="setup-hint">ตรวจหรือแก้ไขข้อมูล แล้วเลือกศิลปินและประเภทจากรายการในระบบก่อนเติมลงฟอร์ม</p>
+                                    <div class="setup-draft-grid">
+                                        <div class="setup-draft-field setup-draft-name"><label for="setupDraftProductName">ชื่อสินค้า</label><input id="setupDraftProductName" class="form-control" maxlength="255" placeholder="ชื่อสินค้าที่อ่านได้"></div>
+                                        <div class="setup-draft-field setup-draft-add"><label for="setupDraftArtist">ชื่อศิลปิน</label><select id="setupDraftArtist" class="form-select"></select><button type="button" class="btn btn-success" id="setupDraftArtistAdd" aria-label="เพิ่มศิลปินที่อ่านได้">＋</button><p id="setupDraftArtistHint" class="setup-hint" role="status"></p></div>
+                                        <div class="setup-draft-field setup-draft-add"><label for="setupDraftType">ประเภทสินค้า</label><select id="setupDraftType" class="form-select"></select><button type="button" class="btn btn-success" id="setupDraftTypeAdd" aria-label="เพิ่มประเภทที่อ่านได้">＋</button><p id="setupDraftTypeHint" class="setup-hint" role="status"></p></div>
+                                        <div class="setup-draft-field"><label for="setupDraftGroup">ค่าย / สังกัด</label><input id="setupDraftGroup" class="form-control" maxlength="255" placeholder="ใช้เมื่อเพิ่มศิลปินใหม่"></div>
+                                        <div class="setup-draft-field"><label for="setupDraftEndDate">วันที่ปิดรับ</label><input id="setupDraftEndDate" class="form-control" type="date"></div>
+                                        <div class="setup-draft-field"><label for="setupDraftSendDate">วันที่กำหนดส่ง</label><input id="setupDraftSendDate" class="form-control" type="date"></div>
+                                    </div>
+                                    <label class="setup-draft-replace"><input id="setupDraftReplace" type="checkbox"> ใช้ข้อมูลที่ตรวจไว้แทนข้อมูลสินค้าเดิม</label>
+                                    <p class="setup-hint">หากไม่เลือก จะเติมเฉพาะช่องที่ยังว่าง วันที่ที่อ่านไม่พบจะไม่เปลี่ยนข้อมูลเดิม</p>
+                                </section>
                                 <p id="setupImageSummary"></p>
                                 <ul id="setupImageWarnings" class="setup-image-warnings"></ul>
                                 <div id="setupUnknownWebsites" class="setup-unknown-sites" hidden></div>
@@ -85,68 +167,9 @@
                                 <p class="setup-hint">เพิ่มข้อมูลต่อจากที่กรอกไว้ รายการที่มีอยู่แล้วจะไม่ถูกเขียนทับ และยังไม่บันทึกจนกว่าคุณจะกดบันทึกสินค้าทั้งหมด</p>
                             </div>
                         </section>
-                        <section class="setup-section" id="setupStepPanel1" role="tabpanel" aria-labelledby="setupStepTab1" hidden>
-                            <div class="setup-section-heading">
-                                <span class="setup-step" aria-hidden="true">2</span>
-                                <div><h5 id="setupInfoTitle">ข้อมูลสินค้า</h5><p>กรอกครั้งเดียว ใช้ร่วมกันทุกเวอร์ชัน</p></div>
-                            </div>
-                            <input type="hidden" id="IdProduct">
-                            <div class="setup-info-grid">
-                                <div class="setup-field setup-name">
-                                    <label for="pName">ชื่อสินค้า <span class="setup-required">*</span></label>
-                                    <input type="text" class="form-control" id="pName" maxlength="255" autocomplete="off" data-field="product.name" placeholder="เช่น ALD1 Garage Season’s Greetings">
-                                </div>
-                                <div class="setup-field setup-field-add">
-                                    <label for="IdType">ประเภท <span class="setup-required">*</span></label>
-                                    <select class="form-select" th:utext="${ListType}" id="IdType" data-field="product.type"></select>
-                                    <button type="button" class="btn btn-success setup-inline-add" id="setupTypeAdd" aria-label="เพิ่มประเภท">＋</button>
-                                </div>
-                                <div class="setup-field setup-field-add">
-                                    <label id="setupArtistLabel" for="setupArtistChoice">ศิลปิน <span class="setup-required">*</span></label>
-                                    <select class="form-select" th:utext="${ListArtist}" id="IdArtist" data-field="product.artist" hidden></select>
-                                    <details id="setupArtistPicker" class="setup-search-dropdown">
-                                        <summary class="form-select" id="setupArtistChoice" aria-labelledby="setupArtistLabel setupArtistChoice">เลือกศิลปิน</summary>
-                                        <div class="setup-dropdown-panel">
-                                            <input type="search" id="setupArtistSearch" class="form-control" data-picker-search placeholder="พิมพ์ค้นหาศิลปิน…" aria-label="ค้นหาศิลปิน" autocomplete="off">
-                                            <div class="setup-dropdown-options" id="setupArtistOptions"></div>
-                                            <p class="setup-hint setup-search-empty" hidden>ไม่พบศิลปินที่ค้นหา</p>
-                                            <button type="button" class="btn btn-success setup-artist-add" id="setupArtistAdd">＋ เพิ่มศิลปิน</button>
-                                        </div>
-                                    </details>
-                                    <button type="button" class="btn btn-success setup-inline-add" id="setupArtistAddOutside" aria-label="เพิ่มศิลปิน">＋</button>
-                                </div>
-                                <div class="setup-field">
-                                    <label for="end_date">วันที่ปิดรับ</label>
-                                    <input type="date" class="form-control" id="end_date" data-native-date="true" data-field="product.end_date">
-                                    <label class="setup-check"><input type="checkbox" id="end_date_unscheduled" onchange="toggleProductScheduleDate('end_date', 'end_date_unscheduled')"> ไม่มีกำหนด</label>
-                                </div>
-                                <div class="setup-field">
-                                    <label for="send_date">วันที่กำหนดส่ง</label>
-                                    <input type="date" class="form-control" id="send_date" data-native-date="true" data-field="product.send_date">
-                                    <label class="setup-check"><input type="checkbox" id="send_date_unscheduled" onchange="toggleProductScheduleDate('send_date', 'send_date_unscheduled')"> ไม่มีกำหนด</label>
-                                </div>
-                                <div class="setup-field">
-                                    <label for="IdProductStatus">สถานะ <span class="setup-required">*</span></label>
-                                    <select class="form-select" th:utext="${ListProductstatus}" id="IdProductStatus" data-field="product.product_status"></select>
-                                </div>
-                                <div class="setup-field">
-                                    <label for="pPic">ลิงก์รูปสินค้า</label>
-                                    <input type="url" class="form-control" id="pPic" placeholder="https://…" oninput="updateImagePreview()">
-                                </div>
-                                <div class="setup-image"><img th:src="@{/mazer/dist/assets/images/samples/no-photo.png}" id="showImage" alt="ตัวอย่างภาพสินค้า"></div>
-                            </div>
-                        </section>
-                        <section class="setup-section" id="setupStepPanel2" role="tabpanel" aria-labelledby="setupStepTab2" hidden>
-                            <div class="setup-section-heading">
-                                <span class="setup-step" aria-hidden="true">3</span>
-                                <div><h5 id="setupVariantsTitle">รายการขาย <span id="setupReviewCount"></span></h5><p>กลุ่มเว็บ → เวอร์ชัน → ปก · ราคากำหนดตามปกและใช้ร่วมกันทุกเว็บในกลุ่ม</p></div>
-                            </div>
-                            <div id="setupWebsiteNotice" class="alert alert-success" role="status" hidden></div>
-                            <div id="setupVersions" data-field="versions"></div>
-                            <p class="setup-hint">เลือกเวอเดิมหรือพิมพ์ชื่อใหม่ได้ หากไม่มีเวอใช้ Standard และไม่มีปกใช้ ทั่วไป</p>
-                        </section>
-                    </fieldset>
-                </form>
+                    </fieldset></div>
+                    <div class="setup-ai-footer"><button type="button" class="btn btn-danger" id="setupStopImage" hidden>หยุดอ่านภาพ</button><button type="button" class="btn btn-light" data-ai-close>กลับไปฟอร์มสินค้า</button></div>
+                </dialog>
                 <dialog id="setupTypeDialog" class="setup-website-dialog" aria-labelledby="setupTypeTitle">
                     <form id="setupTypeForm" novalidate>
                         <h5 id="setupTypeTitle">เพิ่มประเภทสินค้า</h5>
@@ -167,7 +190,7 @@
                         <p class="setup-hint">บันทึกศิลปินลงรายการทันทีและเลือกให้ในฟอร์มนี้</p>
                         <fieldset id="setupArtistFields">
                             <div class="setup-field"><label for="setupArtistName">ชื่อศิลปิน *</label><input id="setupArtistName" class="form-control" maxlength="255" autocomplete="off" required></div>
-                            <div class="setup-field"><label for="setupArtistGroup">สังกัด *</label><select id="setupArtistGroup" class="form-select" required></select></div>
+                            <div class="setup-field"><label for="setupArtistGroup">ค่าย *</label><select id="setupArtistGroup" class="form-select" required></select></div>
                             <p id="setupArtistError" class="setup-field-error" role="alert" hidden></p>
                             <div class="setup-website-buttons">
                                 <button type="button" class="btn btn-light" id="setupArtistCancel">ยกเลิก</button>
@@ -193,10 +216,7 @@
                 </dialog>
             </div>
             <div class="modal-footer setup-footer">
-                <div id="setupSaveSummary" class="setup-save-summary" aria-live="polite"></div>
-                <button type="button" class="btn btn-light" id="setupStepPrevious">ย้อนกลับ</button>
-                <button type="button" class="btn btn-primary" id="setupStepNext">ถัดไป</button>
-                <button type="button" class="btn btn-danger" id="setupStopImage" hidden>หยุดอ่านภาพ</button>
+                <div class="setup-footer-info"><span>บันทึกข้อมูลสินค้าและราคาพร้อมกัน</span><div id="setupSaveSummary" class="setup-save-summary" aria-live="polite"></div></div>
                 <button type="button" class="btn btn-light" data-bs-dismiss="modal">ปิด</button>
                 <button type="button" class="btn btn-success" onclick="save_new_data()" id="setupSaveButton">บันทึกสินค้าทั้งหมด</button>
             </div>

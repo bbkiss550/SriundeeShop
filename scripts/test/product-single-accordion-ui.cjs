@@ -152,7 +152,6 @@ const imageDraft = {
         page.on('dialog',dialog=>dialog.accept());
         await page.evaluate(()=>new_data());
         await page.locator('#setupSaveButton:enabled').waitFor({state:'attached'});
-        await page.locator('[data-setup-step="2"]').click();
         await page.evaluate(()=>ProductSetup.importDraft({versions:[
             {name:'PHOTOBOOK',groups:[{name:'Single',websites:['Ktown4u'],price:590,deposit:300},{name:'SET',websites:['Ktown4u'],price:1750,deposit:900}]},
             {name:'ENGENE',groups:[{name:'DAY SET',websites:['Ktown4u'],price:2390,deposit:1200},{name:'NIGHT SET',websites:['Ktown4u'],price:2390,deposit:1200}]},
@@ -166,6 +165,10 @@ const imageDraft = {
         page.on('request',request=>{if(request.url().includes('/product/setup/'))foldingRequests.push(request.url());});
         const toggle=async locator=>locator.locator(':scope > summary').click({position:{x:10,y:10}});
         const settled=()=>page.waitForTimeout(330);
+        const coverCommand=async (cover,action)=>{
+            await cover.locator(':scope > summary .pricing-more-toggle').click();
+            await cover.locator(`[data-setup-action="${action}"]`).click();
+        };
         assert.equal(await expanded(groups()),1);
         await toggle(groups().first());
         await page.waitForTimeout(60);
@@ -213,13 +216,13 @@ const imageDraft = {
         // Inputs and copy buttons do not toggle their enclosing headers.
         await covers().first().locator('[data-prop="deposit"]').click();
         assert.equal(await expanded(covers()),1);
-        await covers().first().locator('[data-setup-action="copy-row"]').click();
+        await coverCommand(covers().first(),'copy-row');
         await settled();
         assert.equal(await versions().first().locator('.pricing-cover').count(),3);
         assert.equal(await expanded(versions().first().locator('.pricing-cover')),1);
         await page.locator('[data-setup-action="collapse-all"]').click(); await settled();
         assert.equal(await expanded(page.locator('[data-fold]')),0);
-        await page.locator('[data-setup-action="open-first"]').click(); await settled();
+        await page.evaluate(()=>PricingAccordion.open(document.querySelector('.pricing-group'))); await settled();
         assert.equal(await expanded(groups()),1);
         assert.equal(await expanded(page.locator('.pricing-version')),0);
         // Rapid reversals must settle without leftover animations or multiple expanded nodes.
@@ -245,22 +248,20 @@ const imageDraft = {
         await toggle(versions().first());
         await toggle(covers().nth(1));
         await covers().nth(1).locator('[data-prop="name"]').fill('Copy cover');
-        await page.locator('[data-setup-step="1"]').click();
         await page.locator('#pName').fill('Accordion draft');
         await page.locator('#IdType').selectOption('1');
         await page.locator('#IdArtist').selectOption('1',{force:true});
-        await page.locator('[data-setup-step="2"]').click();
         await page.locator('#setupSaveButton').click();
         await page.locator('#productSetupError:not([hidden])').waitFor();
         assert.equal(submissions.length,1);
         assert.equal(submissions[0].versions[0].groups[0].price,'610');
         assert.equal(submissions[0].versions[0].groups[1].name,'Copy cover');
-        await covers().nth(1).locator('[data-setup-action="remove-row"]').click();
+        await coverCommand(covers().nth(1),'remove-row');
         await page.locator('.swal2-cancel').click();
         await page.locator('.swal2-container').waitFor({state:'hidden'});
         assert.equal(await covers().count(),3);
         assert.equal(await expanded(covers()),1,'cancel delete does not toggle accordion');
-        await covers().nth(1).locator('[data-setup-action="remove-row"]').click();
+        await coverCommand(covers().nth(1),'remove-row');
         await page.locator('.swal2-confirm').click();
         await page.locator('.swal2-container').waitFor({state:'hidden'});
         assert.equal(await covers().count(),2);

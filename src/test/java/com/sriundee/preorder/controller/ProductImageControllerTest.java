@@ -26,6 +26,20 @@ import com.sriundee.preorder.service.ProductImageTextParser;
 @ExtendWith(MockitoExtension.class)
 class ProductImageControllerTest {
     @Test
+    void textParsingReturnsMetadataAndHonorsSessionCancellation() throws Exception {
+        mvc.perform(post("/product/setup/image/parse").contentType(MediaType.APPLICATION_JSON).content("""
+                {"text":"ชื่อสินค้า: B1A4 Album\\nศิลปิน: B1A4\\nประเภท: ALBUM PRE-ORDER\\nปิดรับ: 25/11/2569"}
+                """))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.productDetails.artistName").value("B1A4"))
+                .andExpect(jsonPath("$.productDetails.endDate").value("2026-11-25"));
+        String id="00000000-0000-0000-0000-000000000003";
+        MockHttpSession session=new MockHttpSession();
+        mvc.perform(post("/product/setup/image/cancel/"+id).session(session)).andExpect(status().isOk());
+        mvc.perform(post("/product/setup/image/parse").session(session).header("X-OCR-Request-Id",id)
+                .contentType(MediaType.APPLICATION_JSON).content("{\"text\":\"ศิลปิน: B1A4\"}"))
+                .andExpect(status().isConflict());
+    }
+    @Test
     void cancellationIsScopedToSessionAndPreventsLateStart() throws Exception {
         String id = "00000000-0000-0000-0000-000000000001";
         MockHttpSession owner = new MockHttpSession();
