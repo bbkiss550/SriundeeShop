@@ -29,6 +29,8 @@ public class ProductImageTextParser {
     private static final Pattern SINGLE_OPTION = Pattern.compile("(?iu)^(?:(?:อัล)?บั?้?ม\\s*ละ|เดี่ยว|สุ่ม|single\\b|random\\b)\\s*[:：]?");
     private static final Pattern EXPLICIT_NAME = Pattern.compile("(?iu)^(?:ชื่อสินค้า|สินค้า|product name)\\s*[:：]\\s*(.{1,255})$");
     private static final Pattern COVER_CHOICES = Pattern.compile("(?iu)^(ระบุปก|สุ่มปก)\\s*[:：]?\\s+(.+?)\\s*$");
+    private static final Pattern SEA_PRICE = Pattern.compile("(?iu)^(?:(?:🚢|🛳|⛴)\\x{FE0F}?\\s*(?:(?:กลับ|ส่ง(?:ทาง)?|ทาง)?\\s*เรือ\\s*)?|(?:กลับ|ส่ง(?:ทาง)?|ทาง)?\\s*(?:เรือ|sea(?:\\s+(?:shipping|freight))?)\\s*)[:：-]?\\s*(?=\\d|ราคา|price|บั้มละ|กล่องละ)(.+)$");
+    private static final Pattern AIR_PRICE = Pattern.compile("(?iu)^(?:(?:✈|🛫|🛬)\\x{FE0F}?\\s*(?:(?:กลับ|ส่ง(?:ทาง)?|ทาง)?\\s*(?:แอร์|เครื่องบิน|อากาศ)\\s*)?|(?:กลับ|ส่ง(?:ทาง)?|ทาง)?\\s*(?:แอร์|เครื่องบิน|อากาศ|air(?:\\s+(?:shipping|freight))?)\\s*)[:：-]?\\s*(?=\\d|ราคา|price|บั้มละ|กล่องละ)(.+)$");
     // Bare uppercase option names are common in copied sale announcements.
     // Require a trailing amount so dates, gift quantities and prose stay out.
     private static final Pattern NAMED_PRICE = Pattern.compile("^([A-Z][A-Z0-9 +&/()._-]{1,100}?)\\s+(\\d+(?:,\\d{3})*(?:\\.\\d{1,2})?)(?:\\s*(?:บาท|THB))?$");
@@ -73,7 +75,8 @@ public class ProductImageTextParser {
         boolean repeatedShopSections = repeatedShopVersionSections(readable);
         List<String> sharedHeader=sharedHeaderWebsites(readable,true);
         for (String row : readable.split("\\R")) {
-            String line = cleanLine(row);
+            ShippingPrice shipping = shippingPrice(row);
+            String line = cleanLine(shipping == null ? row : "ราคา " + shipping.priceLine());
             if (line.isBlank() || line.equals("ะ")) continue;
             if (NO_BENEFIT_SECTION.matcher(line).matches()) {
                 shopSectionSites = List.of(WebsiteQuickAddService.NO_WEBSITE);
@@ -166,7 +169,10 @@ public class ProductImageTextParser {
                     // Cropping may intentionally exclude the product/version heading. Keep the usable
                     // price groups and use the form's standard single-version name for review.
                     String groupVersion = versionName == null ? "Standard" : versionName;
-                    if (versionName == null) usedDefaultVersion = true;
+                    if (shipping != null) {
+                        groupVersion = versionName == null ? shipping.mode() : versionName + " (" + shipping.mode() + ")";
+                        warnings.add("แยกราคากลับเรือ / กลับแอร์ตามข้อความหรือสัญลักษณ์ที่ระบุ กรุณาตรวจวิธีขนส่งก่อนบันทึก");
+                    } else if (versionName == null) usedDefaultVersion = true;
                     if (deposit != null && deposit.compareTo(price) > 0) {
                         warnings.add(groupVersion + ": OCR อ่านราคา " + price.toPlainString() + " แต่มัดจำ " + deposit.toPlainString()
                                 + " สูงกว่าราคา จึงเว้นราคาไว้ให้ตรวจแก้ทั้งสองยอดก่อนบันทึก");
@@ -176,7 +182,7 @@ public class ProductImageTextParser {
                         deposit = null;
                     }
                     List<String> groupSites = !pendingSites.isEmpty() ? new ArrayList<>(pendingSites)
-                            : coverName != null && (lastKind.equals("price") || lastKind.equals("cover")) && !optionSites.isEmpty() ? optionSites
+                            : (coverName != null || shipping != null) && (lastKind.equals("price") || lastKind.equals("cover")) && !optionSites.isEmpty() ? optionSites
                             : !shopSectionSites.isEmpty() ? shopSectionSites
                             : List.of(WebsiteQuickAddService.NO_WEBSITE);
                     if (groupSites.equals(List.of(WebsiteQuickAddService.NO_WEBSITE))) warnings.add(groupVersion + ": ไม่ได้ระบุเว็บ เลือก ‘ไม่มีเว็บ’ ให้แล้ว กรุณาตรวจทาน");
@@ -307,6 +313,44 @@ public class ProductImageTextParser {
         return new ProductImageDraft(draft.productName(), parsed.versions(), warnings.stream().distinct().toList(), draft.rawText()).withProductDetails(draft.productDetails());
     }
     private record OfferAmounts(List<String> websites, BigDecimal price, BigDecimal deposit) {}
+
+    private record ShippingPrice(String mode, String priceLine) {}
+    private static ShippingPrice shippingPrice(String row) {
+        String line = row.strip().replaceFirst("^[•●▪]\\s*", "");
+        Matcher sea = SEA_PRICE.matcher(line);
+        if (sea.matches()) return new ShippingPrice("กลับเรือ", sea.group(1));
+        Matcher air = AIR_PRICE.matcher(line);
+        return air.matches() ? new ShippingPrice("กลับแอร์", air.group(1)) : null;
+    }
+
+    /** Repair only conflicting AI keys, with an exact multiset of source shop/price/deposit evidence. */
+    public ProductImageDraft reconcileShippingOptions(ProductImageDraft draft) {
+        if (draft.rawText() == null || draft.rawText().lines().noneMatch(row -> shippingPrice(row) != null)) return draft;
+        Map<String, OfferAmounts> seen = new LinkedHashMap<>();
+        boolean conflicting = false;
+        for (VersionDraft version : draft.versions()) for (PriceDraft group : version.groups()) for (String site : group.websites()) {
+            String key = WebsiteQuickAddService.normalizedName(version.name()) + "|" + WebsiteQuickAddService.normalizedName(group.name()) + "|" + WebsiteQuickAddService.normalizedName(site);
+            OfferAmounts current = offerAmounts(group);
+            OfferAmounts previous = seen.putIfAbsent(key, current);
+            if (previous != null && !previous.equals(current)) conflicting = true;
+        }
+        if (!conflicting) return draft;
+        ProductImageDraft parsed = parse(draft.rawText());
+        if (!amountCounts(parsed).equals(amountCounts(draft))) return draft;
+        List<String> warnings = new ArrayList<>(draft.warnings());
+        warnings.addAll(parsed.warnings());
+        warnings.add("แยกตัวเลือกราคาเรือ / แอร์จากต้นฉบับ โดยตรวจเว็บ ราคา และมัดจำตรงกับผล AI แล้ว");
+        return new ProductImageDraft(draft.productName(), parsed.versions(), warnings.stream().distinct().toList(), draft.rawText())
+                .withProductDetails(draft.productDetails());
+    }
+
+    private Map<OfferAmounts, Long> amountCounts(ProductImageDraft draft) {
+        Map<OfferAmounts, Long> counts = new LinkedHashMap<>();
+        for (VersionDraft version : draft.versions()) for (PriceDraft offer : version.groups()) {
+            counts.merge(offerAmounts(offer), 1L, Long::sum);
+        }
+        return counts;
+    }
     private OfferAmounts offerAmounts(PriceDraft offer) {
         return new OfferAmounts(offer.websites().stream().map(WebsiteQuickAddService::normalizedName).sorted().toList(),
                 offer.price() == null ? null : offer.price().stripTrailingZeros(),

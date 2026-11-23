@@ -3,6 +3,64 @@
     const el = id => document.getElementById(id);
     let report = null;
     let loading = false;
+    let copyNoticeTimer;
+    function copyNotice(message, failed = false) {
+        const notice = el('copy-status');
+        window.clearTimeout(copyNoticeTimer);
+        notice.textContent = message;
+        notice.classList.toggle('copy-failed', failed);
+        notice.hidden = false;
+        copyNoticeTimer = window.setTimeout(() => { notice.hidden = true; }, 3500);
+    }
+    function copyWithSelection(text) {
+        const previousFocus = document.activeElement;
+        const input = document.createElement('textarea');
+        input.value = text;
+        input.className = 'copy-selection';
+        input.readOnly = true;
+        document.body.append(input);
+        try {
+            input.select();
+            if (!document.execCommand('copy')) throw new Error('Copy unavailable');
+        } finally {
+            input.remove();
+            previousFocus?.focus({ preventScroll: true });
+        }
+    }
+    function productNames(names) {
+        const container = document.createElement('div');
+        container.className = 'product-names';
+        [...new Set(names)].filter(Boolean).forEach(name => {
+            const row = document.createElement('div');
+            row.className = 'product-name';
+            const label = document.createElement('span');
+            label.textContent = name;
+            const button = document.createElement('button');
+            button.type = 'button';
+            button.className = 'copy-name-button';
+            button.textContent = 'คัดลอก';
+            button.setAttribute('aria-label', `คัดลอกชื่อสินค้า ${name}`);
+            button.addEventListener('click', async () => {
+                button.disabled = true;
+                try {
+                    try {
+                        if (!navigator.clipboard?.writeText) throw new Error('Clipboard unavailable');
+                        await navigator.clipboard.writeText(name);
+                    } catch {
+                        copyWithSelection(name);
+                    }
+                    copyNotice('คัดลอกชื่อสินค้าแล้ว');
+                } catch {
+                    copyNotice('คัดลอกไม่สำเร็จ กรุณาเลือกชื่อและคัดลอกด้วยตนเอง', true);
+                } finally {
+                    button.disabled = false;
+                }
+            });
+            row.append(label, button);
+            container.append(row);
+        });
+        return container;
+    }
     const formatDate = value => new Intl.DateTimeFormat('th-TH', {
         dateStyle: 'medium', timeStyle: 'medium', timeZone: 'Asia/Bangkok'
     }).format(new Date(value));
@@ -20,7 +78,12 @@
         const fragment = document.createDocumentFragment();
         rows.forEach(values => {
             const tr = document.createElement('tr');
-            values.forEach(value => { const td = document.createElement('td'); td.textContent = String(value); tr.append(td); });
+            values.forEach(value => {
+                const td = document.createElement('td');
+                if (value instanceof Node) td.append(value);
+                else td.textContent = String(value);
+                tr.append(td);
+            });
             fragment.append(tr);
         });
         if (!rows.length) {
@@ -41,18 +104,19 @@
         el('matched-badge').textContent = report.matched.length;
         const sheetInfo = Object.entries(report.sheetRows).map(([sheet, count]) => `${sheet} ${count} แถว`).join(' และ ');
         el('scope').textContent = `อ่าน ${sheetInfo} รวม ${report.sourceRows} แถวรายละเอียดคำสั่งซื้อ ไม่ใช่จำนวนชิ้น • ใช้ชีต Orders และชีต5 เป็นแหล่งเปรียบเทียบ โดยไม่รวมชีตสำเนาและบันทึกการค้นหา`;
-        renderTable('missing-rows', report.missing.filter(includesQuery).map(item => [item.fileNames.join(' / '), item.rowCount, refs(item.references)]), 3);
-        renderTable('matched-rows', report.matched.filter(includesQuery).map(item => [item.productId, item.systemName, item.rowCount, refs(item.references)]), 4);
+        renderTable('missing-rows', report.missing.filter(includesQuery).map(item => [productNames(item.fileNames), item.rowCount, refs(item.references)]), 3);
+        renderTable('matched-rows', report.matched.filter(includesQuery).map(item => [item.productId, productNames([item.systemName]), item.rowCount, refs(item.references)]), 4);
         renderTable('name-rows', report.matched.filter(item => item.fileNames.some(name => name !== item.systemName)).filter(includesQuery)
-            .map(item => [item.productId, item.systemName, item.fileNames.join(' / '), refs(item.references)]), 4);
+            .map(item => [item.productId, productNames([item.systemName]), productNames(item.fileNames), refs(item.references)]), 4);
         el('system-only').hidden = !report.systemOnly.length;
-        renderTable('system-only-rows', report.systemOnly.filter(includesQuery).map(item => [item.id, item.name]), 2);
+        renderTable('system-only-rows', report.systemOnly.filter(includesQuery).map(item => [item.id, productNames([item.name])]), 2);
         const issueNodes = report.variantIssues.filter(includesQuery).map(issue => {
             const block = document.createElement('div'); block.className = 'issue';
-            const title = document.createElement('strong'); title.textContent = `${issue.productName} (ID ${issue.productId})`;
+            const title = document.createElement('strong'); title.append(productNames([issue.productName]));
+            const productId = document.createElement('span'); productId.textContent = `ID ${issue.productId}`;
             const message = document.createElement('p'); message.textContent = issue.message;
             const source = document.createElement('span'); source.textContent = refs(issue.references);
-            block.append(title, message, source); return block;
+            block.append(title, productId, message, source); return block;
         });
         if (!issueNodes.length) {
             const text = document.createElement('p'); text.className = 'muted';
