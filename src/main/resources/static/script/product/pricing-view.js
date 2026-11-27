@@ -20,18 +20,21 @@ window.ProductPricingView = (() => {
             const tags = selected.map(site => `<span class="pricing-tag">${esc(site.name)}<button type="button" data-setup-action="remove-tag" data-site="${site.id}" aria-label="นำ ${esc(site.name)} ออก">×</button></span>`).join('');
             const content = [...versions.values()].map(list => {
                 const e = list[0], key = `version-${bucket}-${e.version.key}`;
-                const rows = list.map((entry, i) => {
+                const rows = list.map(entry => {
                     const html = rowHtml(entry.offer, entry.version, entry.vi, entry.gi);
                     const cells = html.match(/<td[\s\S]*?<\/td>/g);
                     const deletion = cells[2].match(/<button[\s\S]*?<\/button>/)?.[0] || '';
                     cells[2] = cells[2].replace(deletion, '');
-                    const key = `cover-${entry.offer.key}`;
-                    const fields = cells.slice(2,6).map(cell => cell.replace(/<td data-label="([^"]+)">/, '<div class="pricing-cover-field"><span class="pricing-cover-label">$1</span>').replace('</td>','</div>')).join('');
-                    const menu = moreMenu(`pricing-cover-menu-${entry.offer.key}`, `ปก ${entry.offer.name}`, `<button type="button" data-setup-action="copy-row">${icon} คัดลอกปก</button><button type="button" class="pricing-menu-danger" data-setup-action="remove-row">ลบปก</button>`);
-                    return `<tr class="setup-price-group" data-search-cover="${esc(entry.offer.name.toLowerCase())}" data-version-key="${entry.version.key}" data-group-key="${entry.offer.key}"><td colspan="6"><details class="pricing-cover" data-fold="${key}" ${states.get(key) === true || (!states.has(key) && i === 0) ? 'open' : ''}><summary>${chevron}<span class="pricing-cover-number">${i+1}</span><strong data-cover-title>${esc(entry.offer.name || 'ยังไม่มีชื่อปก')}</strong><span class="pricing-cover-totals"><span data-cover-price>${esc(entry.offer.price || '—')}</span> บาท · มัดจำ <span data-cover-deposit>${esc(entry.offer.deposit ?? '—')}</span></span><span class="pricing-cover-actions">${menu}</span></summary><div class="pricing-cover-fields">${fields}</div></details></td></tr>`;
+                    const fields = cells.slice(2,6).map((cell, fieldIndex) => {
+                        const fieldId = cell.match(/\bid="([^"]+)"/)?.[1] || `setup-group-${entry.offer.key}-balance`;
+                        if (fieldIndex === 3) cell = cell.replace('<output ', `<output id="${fieldId}" `);
+                        return cell.replace(/<td data-label="([^"]+)">/, `<div class="pricing-cover-field${fieldIndex === 0 ? ' pricing-cover-name' : ''}">${fieldIndex === 0 ? deletion : ''}<label class="pricing-cover-label" for="${fieldId}">$1</label>`).replace('</td>', '</div>');
+                    }).join('');
+                    const menu = moreMenu(`pricing-cover-menu-${entry.offer.key}`, `ปก ${entry.offer.name}`, `<button type="button" data-setup-action="copy-row">${icon} คัดลอกปก</button>`);
+                    return `<tr class="setup-price-group" data-search-cover="${esc(entry.offer.name.toLowerCase())}" data-version-key="${entry.version.key}" data-group-key="${entry.offer.key}"><td colspan="6"><div class="pricing-cover-row"><div class="pricing-cover-fields">${fields}</div><div class="pricing-cover-row-menu">${menu}</div></div></td></tr>`;
                 }).join('');
                 return `<details class="pricing-version" data-fold="${key}" ${states.get(key) === true || (!states.has(key) && e === entries[0]) ? 'open' : ''} data-search-version="${esc(e.version.name.toLowerCase())}" data-version-key="${e.version.key}" data-group-key="${e.offer.key}">
-                    <summary>${chevron}<div class="pricing-version-name" data-version-members="${list.map(x => x.offer.key).join(',')}"><input class="form-control" id="setup-group-${e.offer.key}-version" data-row-version data-field="versions.${e.vi}.name" value="${esc(e.version.name)}" maxlength="255" aria-label="ชื่อเวอร์ชัน กลุ่มที่ ${index+1}" title="แก้ไขชื่อเวอร์ชัน"></div><span class="pricing-meta">${list.length} ปก</span>
+                    <summary>${chevron}<div class="pricing-version-name" data-version-members="${list.map(x => x.offer.key).join(',')}"><label for="setup-group-${e.offer.key}-version">เวอร์ชัน</label><input class="form-control" id="setup-group-${e.offer.key}-version" data-row-version data-field="versions.${e.vi}.name" value="${esc(e.version.name)}" maxlength="255" aria-label="ชื่อเวอร์ชัน กลุ่มที่ ${index+1}" title="แก้ไขชื่อเวอร์ชัน"></div><span class="pricing-meta">${list.length} ปก</span>
                     <div class="pricing-actions"><button type="button" class="btn pricing-add-action" data-setup-action="add-cover">${addIcon}<span>เพิ่มปก</span></button>${moreMenu(`pricing-version-menu-${bucket}-${e.version.key}`, 'เวอร์ชัน', `<button type="button" data-setup-action="copy-version">${icon} คัดลอกเวอร์ชัน</button><button type="button" class="pricing-menu-danger" data-setup-action="remove-nested-version">ลบเวอร์ชัน</button>`)}</div></summary>
                     <div class="pricing-table-scroll"><table class="table pricing-cover-table"><thead><tr><th>ลำดับ</th><th>ชื่อปก</th><th>ราคาเต็ม (บาท)</th><th>มัดจำ (บาท)</th><th>คงเหลือ (บาท)</th><th>การจัดการ</th></tr></thead><tbody>${rows}</tbody></table></div></details>`;
             }).join('');

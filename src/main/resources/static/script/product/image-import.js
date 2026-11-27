@@ -9,6 +9,8 @@ document.addEventListener('DOMContentLoaded', () => {
     let additionalWarnings = [];
     let fileTicket = 0;
     let activeRequest = null;
+    let linkOperation = null;
+    let loadedImageUrl = '';
     let imageReadInfo = null;
     let source = 'image';
     function invalidateResult() {
@@ -64,6 +66,10 @@ document.addEventListener('DOMContentLoaded', () => {
         if (!byId('setupImageProgress').hidden) progress(0, 'กรอบเปลี่ยนแล้ว พร้อมอ่านใหม่');
     });
     function reset() {
+        if (linkOperation) {
+            linkOperation.controller.abort();
+            finishLink(linkOperation);
+        }
         fileTicket++;
         crop.clear();
         draft = null;
@@ -71,6 +77,8 @@ document.addEventListener('DOMContentLoaded', () => {
         additionalWarnings = [];
         imageReadInfo = null;
         input.value = '';
+        loadedImageUrl = '';
+        byId('setupImageUrl').value = '';
         byId('setupImageResult').hidden = true;
         byId('setupUnknownWebsites').hidden = true;
         byId('setupImageError').hidden = true;
@@ -209,6 +217,18 @@ document.addEventListener('DOMContentLoaded', () => {
         ProductSetup.setImportBusy(false);
     }
     byId('setupStopImage').addEventListener('click', async () => {
+        if (linkOperation) {
+            const operation = linkOperation;
+            operation.controller.abort();
+            fileTicket++;
+            crop.clear();
+            input.value = '';
+            loadedImageUrl = '';
+            byId('setupReadImage').disabled = true;
+            finishLink(operation);
+            status('หยุดโหลดภาพแล้ว สามารถแก้ลิงก์และลองใหม่ได้');
+            return;
+        }
         const operation = activeRequest;
         if (!operation || operation.cancelling) return;
         operation.cancelling = true;
@@ -266,9 +286,9 @@ document.addEventListener('DOMContentLoaded', () => {
         input.dispatchEvent(new Event('change', { bubbles: true }));
         byId('setupImagePaste').focus({ preventScroll: true });
     });
-    input.addEventListener('change', async () => {
+    async function loadImageFile(file) {
         imageReadInfo=null;
-        const file = input.files[0];
+        loadedImageUrl = '';
         const ticket = ++fileTicket;
         crop.clear();
         draft = null;
@@ -278,17 +298,97 @@ document.addEventListener('DOMContentLoaded', () => {
         byId('setupReadImage').disabled = true;
         status('');
         byId('setupImageProgress').hidden = true;
-        if (!file) return;
-        if (!['image/png', 'image/jpeg'].includes(file.type)) { error('รองรับเฉพาะภาพ PNG และ JPEG'); return; }
-        if (file.size > 8 * 1024 * 1024) { error('ภาพต้องมีขนาดไม่เกิน 8 MB'); return; }
+        if (!file) return false;
+        if (!['image/png', 'image/jpeg'].includes(file.type)) { error('รองรับเฉพาะภาพ PNG และ JPEG'); return false; }
+        if (file.size > 8 * 1024 * 1024) { error('ภาพต้องมีขนาดไม่เกิน 8 MB'); return false; }
         status('กำลังเตรียมภาพสำหรับเลือกกรอบ…');
         try {
             const ready = await crop.load(file);
-            if (ticket !== fileTicket || !ready) return;
+            if (ticket !== fileTicket || !ready) return false;
             byId('setupReadImage').disabled = false;
+            return true;
         } catch (failure) {
             if (ticket === fileTicket) { error(failure.message); status('เปิดภาพไม่สำเร็จ กรุณาเลือกภาพใหม่'); }
+            return false;
         }
+    }
+    input.addEventListener('change', () => {
+        byId('setupImageUrl').value = '';
+        loadImageFile(input.files[0]);
+    });
+    function finishLink(operation) {
+        clearTimeout(operation.timer);
+        if (linkOperation !== operation) return;
+        linkOperation = null;
+        busy = false;
+        byId('setupStopImage').hidden = true;
+        ProductSetup.setImportBusy(false);
+        byId('setupLoadImageUrl').textContent = 'โหลดภาพจากลิงก์';
+    }
+    async function loadImageLink() {
+        if (busy) return;
+        const value = byId('setupImageUrl').value.trim();
+        try {
+            const url = new URL(value);
+            if (!['http:', 'https:'].includes(url.protocol) || url.username || url.password) throw new Error();
+        } catch {
+            error('กรุณาระบุลิงก์ภาพ HTTP หรือ HTTPS ที่ถูกต้อง');
+            byId('setupImageUrl').focus();
+            return;
+        }
+        invalidateResult();
+        const operation = { controller: new AbortController(), timedOut: false, timer: null };
+        linkOperation = operation;
+        busy = true;
+        ProductSetup.setImportBusy(true);
+        byId('setupLoadImageUrl').textContent = 'กำลังโหลดภาพ…';
+        byId('setupStopImage').hidden = false;
+        byId('setupStopImage').disabled = false;
+        byId('setupStopImage').textContent = 'หยุดโหลดภาพ';
+        status('กำลังโหลดภาพจากลิงก์…');
+        operation.timer = setTimeout(() => { operation.timedOut = true; operation.controller.abort(); }, 30000);
+        try {
+            const response = await fetch('/product/setup/image/link', {
+                method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ url: value }), signal: operation.controller.signal
+            });
+            if (linkOperation !== operation) return;
+            if (response.redirected) throw new Error('กรุณาเข้าสู่ระบบอีกครั้งก่อนโหลดภาพ');
+            if (!response.ok) {
+                const detail = response.headers.get('content-type')?.includes('application/json') ? await response.json() : null;
+                throw new Error(detail?.message || 'โหลดภาพจากลิงก์ไม่ได้ กรุณาลองใหม่');
+            }
+            const blob = await response.blob();
+            if (linkOperation !== operation) return;
+            if (!['image/png', 'image/jpeg'].includes(blob.type)) throw new Error('ลิงก์นี้ไม่ใช่ภาพ PNG หรือ JPEG กรุณาใช้ลิงก์ภาพโดยตรง');
+            if (blob.size > 8 * 1024 * 1024) throw new Error('ภาพต้องมีขนาดไม่เกิน 8 MB');
+            const file = new File([blob], `linked-image.${blob.type === 'image/png' ? 'png' : 'jpg'}`, { type: blob.type });
+            const transfer = new DataTransfer();
+            transfer.items.add(file);
+            input.files = transfer.files;
+            const ready = await loadImageFile(file);
+            if (linkOperation === operation && ready) {
+                loadedImageUrl = value;
+                status('โหลดภาพแล้ว เลือกกรอบหรือกด “อ่านทั้งภาพ” เพื่อประมวลผล ลิงก์รูปจะเติมไปด้วยเมื่อกดเติมข้อมูลลงฟอร์ม');
+            }
+        } catch (failure) {
+            if (linkOperation === operation) {
+                error(operation.timedOut ? 'โหลดภาพนานเกินกำหนด กรุณาลองใหม่หรือเลือกไฟล์แทน' : failure.message || 'โหลดภาพจากลิงก์ไม่สำเร็จ');
+                status('โหลดภาพไม่สำเร็จ ข้อมูลสินค้าในฟอร์มเดิมยังอยู่');
+            }
+        } finally { finishLink(operation); }
+    }
+    byId('setupLoadImageUrl').addEventListener('click', loadImageLink);
+    byId('setupImageUrl').addEventListener('keydown', event => {
+        if (event.key === 'Enter') { event.preventDefault(); event.stopPropagation(); loadImageLink(); }
+    });
+    byId('setupImageUrl').addEventListener('input', () => {
+        if (busy) return;
+        loadedImageUrl = '';
+        fileTicket++;
+        crop.clear();
+        input.value = '';
+        byId('setupReadImage').disabled = true;
+        invalidateResult();
     });
     byId('setupReadImage').addEventListener('click', () => {
         const file = input.files[0];
@@ -325,7 +425,7 @@ document.addEventListener('DOMContentLoaded', () => {
     });
     byId('setupApplyImage').addEventListener('click', () => {
         if (!draft || busy || applied) return;
-        additionalWarnings = ProductSetup.importDraft(ProductDraftReview.collect(draft));
+        additionalWarnings = ProductSetup.importDraft({ ...ProductDraftReview.collect(draft), imageUrl: source === 'image' ? loadedImageUrl : '' });
         warnings([...(draft.warnings || []), ...additionalWarnings]);
         applied = true;
         byId('setupApplyImage').disabled = true;

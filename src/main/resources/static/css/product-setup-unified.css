@@ -1,4 +1,60 @@
 /* A single editable form, with the AI assistant in its own native modal. */
+.product-setup .pricing-cover-row { display: flex; align-items: flex-start; margin-left: 40px; background: var(--pricing-card); border-bottom: 1px solid var(--pricing-line); }
+.product-setup .pricing-cover-row-menu { flex-shrink: 0; padding: 12px 4px 0 0; }
+.product-setup .pricing-cover-row .pricing-cover-fields { flex: 1; min-width: 0; padding-top: 12px; grid-template-columns: minmax(0, 1.6fr) repeat(3, minmax(0, 1fr)); }
+.product-setup .pricing-cover-row .pricing-cover-field { display: grid; grid-template-columns: 72px minmax(0, 1fr); align-items: start; min-width: 0; grid-column: auto; }
+.product-setup .pricing-cover-field > .pricing-cover-label { grid-column: 1; grid-row: 1; }
+.product-setup .pricing-cover-field > :is(.setup-inline-delete, .form-control, .setup-row-balance) { grid-column: 2; grid-row: 1; width: 100%; }
+.product-setup .pricing-cover-field > .setup-field-error { grid-column: 2; overflow-wrap: anywhere; white-space: normal; }
+.product-setup .pricing-cover-row .pricing-cover-name { grid-template-columns: 32px 72px minmax(0, 1fr); }
+.product-setup .pricing-cover-name > .pricing-cover-label { grid-column: 2; }
+.product-setup .pricing-cover-name > .setup-inline-delete,
+.product-setup .pricing-cover-name > .setup-field-error { grid-column: 3; }
+.product-setup .pricing-cover-table .pricing-cover-name > .setup-delete-x { grid-column: 1; grid-row: 1; width: 32px; height: 44px; margin-right: 4px; border-radius: 4px 0 0 4px; }
+.product-setup .pricing-cover-row .pricing-cover-label { display: flex; align-items: center; justify-content: center; flex: 0 0 72px; min-height: 44px; padding: 8px 6px; margin: 0; border: 1px solid #cbd8e8; border-right: 0; border-radius: 4px 0 0 4px; background: #e6f0fa; color: #3c59bb !important; font-size: .875rem; font-weight: 500; }
+.product-setup .pricing-cover-field > :is(.setup-inline-delete, .form-control, .setup-row-balance) { flex: 1; min-width: 0; }
+.product-setup .pricing-cover-field .setup-inline-delete { gap: 0; }
+.product-setup .pricing-cover-field .setup-inline-delete > .form-control,
+.product-setup .pricing-cover-field > .form-control,
+.product-setup .pricing-cover-table .pricing-cover-field > .setup-row-balance { min-height: 44px; border-radius: 0 4px 4px 0; text-align: right; }
+@media(max-width:1100px) {
+    .product-setup .pricing-cover-row .pricing-cover-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media(max-width:575px) {
+    .product-setup .pricing-cover-row { margin-left: 20px; }
+    .product-setup .pricing-cover-row .pricing-cover-fields { grid-template-columns: minmax(0, 1fr); padding-left: 8px; padding-right: 8px; }
+}
+.product-setup .pricing-version-name { display: flex; align-items: stretch; }
+.product-setup .pricing-version-name > label { display: flex; align-items: center; justify-content: center; flex: 0 0 90px; margin: 0; padding: 8px 10px; border: 1px solid #cbd8e8; border-right: 0; border-radius: 4px 0 0 4px; background: #e6f0fa; color: #3c59bb !important; font-size: .875rem; font-weight: 500; cursor: text; }
+.product-setup .pricing-version-name > input.form-control { flex: 1; min-width: 0; width: 0; border-radius: 0 4px 4px 0; }
+/* Keep the pricing workspace in the same neutral palette as the modal. */
+html[data-theme="dark"] .product-setup {
+    --pricing-bg: #1f2937;
+    --pricing-card: #1f2937;
+    --pricing-header: #263345;
+    --pricing-row: #243143;
+    --pricing-field: #111827;
+    --pricing-line: #3b4c66;
+    --pricing-field-line: #475569;
+    --pricing-balance: #334155;
+    --pricing-scroll: #64748b;
+    --pricing-scroll-hover: #94a3b8;
+    --pricing-scroll-track: #1f2937;
+    --setup-soft: #263345;
+}
+.product-setup :is(.modal-body, .setup-ai-body, .pricing-table-scroll, .setup-result-scroll, .setup-review-scroll, .setup-dropdown-options, .pricing-site-options) {
+    scrollbar-width: thin;
+    scrollbar-color: var(--pricing-scroll) var(--pricing-scroll-track);
+    overscroll-behavior: contain;
+}
+.product-setup :is(.modal-body, .setup-ai-body) { scrollbar-gutter: stable; }
+html[data-theme="dark"] .product-setup :is(.modal-body, .setup-ai-body) { color-scheme: dark; }
+.product-setup ::-webkit-scrollbar { width: 8px; height: 8px; }
+.product-setup ::-webkit-scrollbar-track,
+.product-setup ::-webkit-scrollbar-corner { background: var(--pricing-scroll-track); }
+.product-setup ::-webkit-scrollbar-thumb { background: var(--pricing-scroll); border: 2px solid var(--pricing-scroll-track); border-radius: 8px; }
+.product-setup ::-webkit-scrollbar-thumb:hover { background: var(--pricing-scroll-hover); }
+.product-setup ::-webkit-scrollbar-button { display: none; }
 .product-setup .setup-header-actions { display: flex; align-items: center; gap: 18px; flex-shrink: 0; }
 .product-setup .setup-header-actions > .btn-close { padding: 12px; margin: -4px -6px 0 0; }
 html[data-theme="dark"] .product-setup .setup-header-actions > .btn-close,

@@ -63,6 +63,39 @@
 .product-list-page .dataTable-top .dataTable-dropdown { float: none; }
 .product-list-page .dataTable-top .dataTable-search { float: none; margin-left: auto; }
 .product-list-page .dataTable-input { width: 220px; max-width: 100%; }
+.product-list-filters { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin: 16px 0; }
+.product-filter-field { min-width: 0; display: flex; align-items: stretch; }
+.product-filter-field > label { display: flex; align-items: center; justify-content: center; flex: 0 0 100px; padding: 10px 8px; font-weight: 500; font-size: .85rem; margin: 0; background: #e5eff9; color: #435ebe; border: 1px solid #cbd5e1; border-radius: 4px 0 0 4px; }
+.product-filter-field :is(input, select) { width: 100%; min-width: 0; }
+.product-filter-field > :is(input, select) { flex: 1; border-radius: 0 4px 4px 0; }
+.product-filter-field .choices { flex: 1; min-width: 0; margin: 0; font-size: .9rem; }
+.product-filter-field .choices__inner { min-height: 44px; height: 100%; border: 1px solid #cbd5e1; border-left: 0; border-radius: 0 4px 4px 0; background: #fff; padding: 9px 28px 9px 10px; }
+.product-filter-field .choices__list--single { padding: 0; }
+.product-filter-field .choices__list--single .choices__item { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.product-filter-field .choices__list--dropdown { z-index: 20; word-break: normal; border-color: #cbd5e1; }
+.product-filter-field .choices__list--dropdown .choices__item--selectable { padding-right: 10px; }
+.product-filter-field .choices__input { color: #253047; background: #fff; }
+.product-filter-field .choices.is-focused .choices__inner { border-color: #435ebe; box-shadow: 0 0 0 2px #435ebe30; }
+html[data-theme="dark"] .product-filter-field :is(.choices__inner, .choices__list--dropdown, .choices__input) { background: #101827; border-color: #475569; color: #e4e9f2; }
+html[data-theme="dark"] .product-filter-field > label { color: #435ebe !important; }
+html[data-theme="dark"] .product-filter-field .choices__list--dropdown .is-highlighted { background: #334c6f; color: #fff; }
+html[data-theme="dark"] .product-filter-field .choices[data-type*="select-one"]::after { border-top-color: #bdcada; }
+html[data-theme="dark"] .product-filter-field .choices[data-type*="select-one"].is-open::after { border-color: transparent transparent #bdcada; }
+.product-filter-search { grid-column: span 2; }
+.product-filter-summary { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
+.product-filter-summary p { margin: 0; color: #526277; }
+.product-filter-summary button { flex-shrink: 0; }
+.product-list-pagination { display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: 12px; padding-top: 16px; }
+.product-list-pagination span { font-variant-numeric: tabular-nums; }
+.product-page-numbers { display: flex; align-items: center; gap: 6px; }
+.product-page-numbers .btn { min-width: 36px; padding: 6px 10px; }
+.product-list-page .product-filter-empty { text-align: center; padding: 28px 12px; color: #526277; }
+html[data-theme="dark"] :is(.product-filter-summary p, .product-filter-empty) { color: #b4c5dc; }
+html[data-theme="dark"] .product-filter-summary .btn-outline-secondary { color: #d5dfed; border-color: #8393a9; }
+html[data-theme="dark"] .product-list-pagination .btn-outline-primary:not(:disabled) { color: #c3cfff; border-color: #8f9fe7; }
+html[data-theme="dark"] :is(.product-filter-summary, .product-list-pagination) .btn:not(:disabled):hover { color: #fff; background: #334c9f; }
+@media (max-width: 991px) { .product-list-filters { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 575px) { .product-list-filters { grid-template-columns: minmax(0, 1fr); } .product-filter-search { grid-column: auto; } .product-filter-summary { align-items: flex-start; } .product-list-pagination { justify-content: center; gap: 8px; } #productPageInfo { width: 100%; text-align: center; } }
 @media (max-width: 575px) {
     .product-list-page .product-create-button { bottom: calc(var(--app-shell-footer-height, 52px) + 16px + env(safe-area-inset-bottom, 0px)); width: 56px; height: 56px; padding: 0; border-radius: 50%; }
     .product-list-page .product-create-label { display: none; }

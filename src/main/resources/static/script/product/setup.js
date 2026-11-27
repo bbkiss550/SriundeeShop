@@ -45,7 +45,7 @@ const ProductSetup = (() => {
             if (match) count++;
         });
         if (query) {
-            const target = byId('setupVersions').querySelector('.pricing-group:not([hidden]) .pricing-version:not([hidden]) tr:not([hidden]) .pricing-cover');
+            const target = byId('setupVersions').querySelector('.pricing-group:not([hidden]) .pricing-version:not([hidden]) tr:not([hidden]) .pricing-cover-row');
             if (target) PricingAccordion.reveal(target, {animate:false});
         } else if (searchFoldStates.size) { PricingAccordion.restore(byId('setupVersions'), searchFoldStates); searchFoldStates.clear(); }
         if (byId('pricingSearchEmpty')) byId('pricingSearchEmpty').hidden = count > 0;
@@ -926,6 +926,10 @@ const ProductSetup = (() => {
         const details = draft.productDetails || {};
         const replace = draft.replaceProductDetails === true;
         if (draft.productName && (replace || !byId('pName').value.trim())) byId('pName').value = draft.productName;
+        if (draft.imageUrl && (replace || !byId('pPic').value.trim())) {
+            byId('pPic').value = draft.imageUrl;
+            updateImagePreview();
+        }
         for (const [id, value] of [['IdArtist', details.artistId], ['IdType', details.typeId]]) {
             const select = byId(id);
             if (value && (replace || !select.value) && [...select.options].some(option => option.value === String(value))) select.value = String(value);

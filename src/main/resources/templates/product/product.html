@@ -3,21 +3,22 @@
 <head th:replace="common/header :: header_head"></head>
 
 <script th:src="@{/script/product/product.js}"></script>
+<script th:src="@{/script/product/list-filter.js?v=2}"></script>
 <script th:src="@{/script/product/price-table.js?v=1}"></script>
 <script th:src="@{/script/product/version.js}"></script>
 <script th:src="@{/script/product/cover.js}"></script>
-<script th:src="@{/script/product/pricing-view.js?v=add-actions1}"></script>
+<script th:src="@{/script/product/pricing-view.js?v=cover-delete1}"></script>
 <script th:src="@{/script/product/pricing-accordion.js?v=ocr-price7}"></script>
-<script th:src="@{/script/product/setup.js?v=ai-details1}"></script>
+<script th:src="@{/script/product/setup.js?v=flat-covers1}"></script>
 <script th:src="@{/script/product/setup-layout.js?v=2}"></script>
 <script th:src="@{/script/product/image-crop.js}"></script>
 <script th:src="@{/script/product/draft-review.js?v=1}"></script>
-<script th:src="@{/script/product/image-import.js?v=ai-details1}"></script>
+<script th:src="@{/script/product/image-import.js?v=image-link3}"></script>
 <link rel="stylesheet" th:href="@{/css/product-setup.css?v=readonly-prices2}">
-<link rel="stylesheet" th:href="@{/css/product-list.css?v=4}">
+<link rel="stylesheet" th:href="@{/css/product-list.css?v=filters2}">
 <link rel="stylesheet" th:href="@{/css/product-setup-flow.css?v=4}">
 <link rel="stylesheet" th:href="@{/css/product-pricing-clean.css?v=2}">
-<link rel="stylesheet" th:href="@{/css/product-setup-unified.css?v=2}">
+<link rel="stylesheet" th:href="@{/css/product-setup-unified.css?v=7}">
 
 <style>
 	.product-table {
@@ -206,8 +207,18 @@
 								<div class="card product-list-card">
 			                        <div class="card-body product-list-body">
                                     <p><a href="/product-comparison">เปรียบเทียบสินค้ากับไฟล์ PreOrder</a></p>
+                                    <section id="productListFilters" class="product-list-filters" aria-label="ค้นหาและกรองสินค้า">
+                                        <div class="product-filter-field product-filter-search"><label for="productSearch">ค้นหาสินค้า</label><input id="productSearch" class="form-control" type="search" maxlength="255" placeholder="ชื่อสินค้า ศิลปิน ประเภท หรือรหัสสินค้า · พิมพ์หลายคำได้" autocomplete="off"></div>
+                                        <div class="product-filter-field"><label for="productArtistFilter">ศิลปิน</label><select id="productArtistFilter" class="form-select"><option value="">ทุกศิลปิน</option></select></div>
+                                        <div class="product-filter-field"><label for="productTypeFilter">ประเภท</label><select id="productTypeFilter" class="form-select"><option value="">ทุกประเภท</option></select></div>
+                                        <div class="product-filter-field"><label for="productStatusFilter">สถานะ</label><select id="productStatusFilter" class="form-select"><option value="">ทุกสถานะ</option></select></div>
+                                        <div class="product-filter-field"><label for="productDeadlineFilter">วันปิดรับ</label><select id="productDeadlineFilter" class="form-select"><option value="">ทุกกำหนด</option><option value="soon">วันนี้ถึงอีก 7 วัน</option><option value="past">เลยวันปิดรับ</option><option value="none">ไม่มีกำหนด</option></select></div>
+                                        <div class="product-filter-field"><label for="productSort">เรียงตาม</label><select id="productSort" class="form-select"><option value="newest">ล่าสุดก่อน</option><option value="oldest">เก่าสุดก่อน</option><option value="name">ชื่อสินค้า A–Z</option><option value="deadline">ใกล้ปิดรับก่อน</option></select></div>
+                                        <div class="product-filter-field"><label for="productPageSize">รายการต่อหน้า</label><select id="productPageSize" class="form-select"><option value="25">25</option><option value="50" selected>50</option><option value="100">100</option><option value="200">200</option></select></div>
+                                    </section>
+                                    <div class="product-filter-summary"><p id="productFilterCount" role="status" aria-live="polite" aria-atomic="true"></p><button id="productFilterReset" type="button" class="btn btn-outline-secondary">ล้างตัวกรอง</button></div>
                                     <div class="product-table-scroll">
-			                            <table class="table table-striped product-table" id="table1">
+			                            <table class="table table-striped product-table" id="table1" data-datatable-managed="product-filters">
 			                                <thead>
 			                                    <tr>
 													<th class="setup-action-col">ตั้งค่า</th>
@@ -226,6 +237,7 @@
 			                                <tbody th:utext="${mainProduct}"></tbody>
 			                            </table>
                                     </div>
+                                    <nav class="product-list-pagination" aria-label="หน้ารายการสินค้า"><span id="productPageInfo" aria-live="polite"></span><button id="productPreviousPage" type="button" class="btn btn-outline-primary">ก่อนหน้า</button><div id="productPageNumbers" class="product-page-numbers"></div><button id="productNextPage" type="button" class="btn btn-outline-primary">ถัดไป</button></nav>
 			                            <div th:include="./product/modal-product"></div>
                                     <div th:include="./product/modal-price-table"></div>
 			                            <div th:include="./product/modal-cover"></div>

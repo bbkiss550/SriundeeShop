@@ -22,6 +22,25 @@ class ProductControllerTest {
     @Mock ProductStatusController statuses;
     @InjectMocks ProductController controller;
 
+    @Test void listFiltersUseActualCatalogueIdsAndSafeArtistAndTypeLabels() {
+        var product=mock(ProductBean.class);
+        when(product.getID_product()).thenReturn(101);
+        when(product.getID_type()).thenReturn(7);
+        when(product.getID_art()).thenReturn(12);
+        when(product.getID_pro_status()).thenReturn(2);
+        when(product.getp_name()).thenReturn("Album");
+        when(product.gett_name()).thenReturn("ALBUM & MERCH");
+        when(product.geta_name()).thenReturn("Artist <Special>");
+        when(products.getDataAll()).thenReturn(List.of(product));
+        var model=new ExtendedModelMap(); controller.index(model);
+        assertThat(model.get("mainProduct").toString())
+                .contains("data-product-id='101' data-product-type='7' data-product-artist='12' data-product-status='2'")
+                .contains("<td>ALBUM &amp; MERCH</td>")
+                .contains("<td>Artist &lt;Special&gt;</td>")
+                .doesNotContain("<Special>");
+        verify(products,never()).save(any());
+    }
+
     @Test void productListKeepsAngleBracketsAsVisibleTextInsteadOfHtmlTags() {
         var product=mock(ProductBean.class);
         when(product.getID_product()).thenReturn(1);

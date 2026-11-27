@@ -126,6 +126,16 @@ const existing = { product: { id: 10, name: 'Existing Album', type: 1, artist: 1
         assert.equal(submissions.length,0,'invalid deposits never reach the server');
         await page.locator('[data-prop="deposit"]').first().fill('300');
 
+        assert.equal(await page.locator('details.pricing-cover').count(), 0, 'covers do not add another accordion level');
+        await page.locator('.pricing-cover-row .pricing-more-toggle').first().click();
+        await page.locator('.pricing-more-menu:popover-open [data-setup-action="copy-row"]').click();
+        assert.equal(await page.locator('.pricing-cover-row [data-prop="price"]:visible').count(), 2, 'all covers are editable immediately in an open version');
+        assert.equal(await page.locator('.pricing-cover-number').count(), 0, 'cover numbering is removed');
+        await page.locator('.pricing-cover-name > [data-setup-action="remove-row"]').last().click();
+        await page.locator('.swal2-confirm').click();
+        await page.waitForFunction(() => document.querySelectorAll('.pricing-cover-row').length === 1);
+        assert.equal(await page.locator('.pricing-cover-row [data-prop="price"]:visible').count(), 1);
+
         await page.locator('#setupAiOpen').click();
         await page.locator('#setupAiDialog').waitFor({ state:'visible' });
         assert(await page.locator('#modalManageData').isVisible());

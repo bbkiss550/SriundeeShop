@@ -170,7 +170,7 @@
 	    };
 
 	    let table1 = document.querySelector('.table:not([data-datatable-managed])');
-	    if (table1) {
+	    if (table1 && !document.getElementById('productListFilters')) {
 	        const defaultDataTable = new simpleDatatables.DataTable(table1, {
 	            fixedColumns: false,
 	            perPage: 50,

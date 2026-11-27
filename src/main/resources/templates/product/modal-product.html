@@ -4,7 +4,6 @@
             <div class="modal-header">
                 <div>
                     <h4 class="modal-title" id="productSetupTitle">เพิ่มสินค้า</h4>
-                    <p class="setup-subtitle">กรอกข้อมูลสินค้าและราคาทุกรายการ แล้วบันทึกพร้อมกัน</p>
                 </div>
                 <div class="setup-header-actions">
                     <button type="button" class="btn setup-ai-open" id="setupAiOpen" aria-haspopup="dialog" aria-controls="setupAiDialog">ใช้ AI ช่วยกรอก</button>
@@ -73,11 +72,10 @@
                         </section>
                         <section class="setup-section" id="setupPricingSection" aria-labelledby="setupVariantsTitle">
                             <div class="setup-section-heading">
-                                <div><h5 id="setupVariantsTitle">เว็บไซต์ เวอร์ชัน ปก และราคา <span id="setupReviewCount"></span></h5><p>เลือกเว็บ แล้วกรอกเวอร์ชัน ปก และราคา · หลายเว็บที่ราคาเท่ากันเลือกไว้ในกลุ่มเดียวกันได้</p></div>
+                                <div><h5 id="setupVariantsTitle">เว็บไซต์ เวอร์ชัน ปก และราคา <span id="setupReviewCount"></span></h5></div>
                             </div>
                             <div id="setupWebsiteNotice" class="alert alert-success" role="status" hidden></div>
                             <div id="setupVersions" data-field="versions"></div>
-                            <p class="setup-hint">ไม่มีเวอร์ชันให้ใช้ Standard · ไม่มีปกให้ใช้ ทั่วไป · ไม่เก็บมัดจำให้ใส่ 0 บาท</p>
                         </section>
 
                     </fieldset>
@@ -93,6 +91,12 @@
                                 <button type="button" class="btn btn-outline-primary" data-import-source="text" aria-pressed="false" data-ocr-control>วางข้อความ</button>
                             </div>
                             <div id="setupImageSource">
+                            <div class="setup-upload-row">
+                                <div class="setup-field"><label for="setupImageUrl">ลิงก์ภาพ</label>
+                                    <input class="form-control" type="url" inputmode="url" id="setupImageUrl" maxlength="4096" placeholder="https://example.com/image.jpg" aria-describedby="setupImageUrlHelp" data-ocr-control></div>
+                                <button type="button" class="btn btn-outline-primary" id="setupLoadImageUrl" data-ocr-control>โหลดภาพจากลิงก์</button>
+                            </div>
+                            <p id="setupImageUrlHelp" class="setup-hint">ใช้ลิงก์ภาพ PNG / JPEG สาธารณะ ไม่เกิน 8 MB โหลดภาพแล้วเลือกกรอบและกดอ่านภาพได้ตามปกติ</p>
                             <div class="setup-upload-row">
                                 <div class="setup-field"><label for="setupImageFile">ภาพที่ต้องการอ่าน (PNG / JPEG ไม่เกิน 8 MB)</label>
                                     <input class="form-control" type="file" accept="image/png,image/jpeg" id="setupImageFile" data-ocr-control></div>
